@@ -11,13 +11,13 @@ This repository follows a **simple and linear branching model** optimized for sm
 |---------|----------|-------------|
 | `main` | Stable, production-ready code | Production |
 | `develop` | Active development and integration | Staging |
-| `feature/*` | Short-lived branches for new features or fixes | Local / Preview builds |
+| `feat/*` | Short-lived branches for new features or fixes | Local / Preview builds |
 
 ### Workflow
 
 1. Create feature branches from `develop`:
    ```bash
-   git checkout -b feature/my-feature develop
+   git checkout -b feat/my-feature develop
    ```
 2. When the feature is complete, open a Pull Request into `develop`.
 3. The `develop` branch is continuously deployed to **staging**.
