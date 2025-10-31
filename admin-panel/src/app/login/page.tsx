@@ -23,10 +23,11 @@ export default function LoginPage() {
 
       if (signInError) {
         setFormError(signInError.message);
-      } else {
-        router.push('/'); // redirect to the dashboard after login
-        router.refresh();
+        return;
       }
+
+      router.push('/');
+      router.refresh();
     } catch (err) {
       setFormError('An unexpected error occurred. Please try again.');
       raiseGlobalError(err);

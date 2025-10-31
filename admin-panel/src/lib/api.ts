@@ -1,4 +1,5 @@
-import { createClient, SupabaseClient } from "@supabase/supabase-js";
+import { createBrowserClient, createServerClient, type CookieMethodsServer } from "@supabase/ssr";
+import { createClient, SupabaseClient, type AuthChangeEvent, type Session } from "@supabase/supabase-js";
 import type {
   ApiResponse,
   PaginatedResponse,
@@ -26,22 +27,29 @@ export type BackendClientModules = {
   analytics: ReturnType<typeof createAnalyticsModule>;
 };
 
+export type AuthEvent = AuthChangeEvent | "SIGNED_OUT" | "USER_DELETED";
+
 export class BackendClient {
   private readonly supabase: SupabaseClient;
+  private readonly supabaseUrl: string;
+  private readonly supabaseKey: string;
   private readonly backendBaseUrl?: string;
   private readonly fetchImpl: Fetcher;
+  private browserSupabase: SupabaseClient | null = null;
 
   readonly modules: BackendClientModules;
 
   constructor(config: BackendClientConfig) {
-    this.supabase = createClient(config.supabaseUrl, config.supabasePublishableKey);
+    this.supabaseUrl = config.supabaseUrl;
+    this.supabaseKey = config.supabasePublishableKey;
+    this.supabase = createClient(this.supabaseUrl, this.supabaseKey);
     this.backendBaseUrl = config.backendBaseUrl;
     this.fetchImpl = config.customFetch ?? fetch;
 
     const mockStore = createMockStore();
 
     this.modules = {
-      auth: createAuthModule(this.supabase),
+      auth: createAuthModule(this),
       users: createUsersModule(mockStore),
       rewards: createRewardsModule(mockStore),
       transactions: createTransactionsModule(mockStore),
@@ -51,6 +59,59 @@ export class BackendClient {
 
   get supabaseClient(): SupabaseClient {
     return this.supabase;
+  }
+
+  getBrowserSupabase(): SupabaseClient {
+    if (typeof window === "undefined") {
+      throw new Error("Browser Supabase client requested on the server");
+    }
+
+    if (!this.browserSupabase) {
+      this.browserSupabase = createBrowserClient(this.supabaseUrl, this.supabaseKey);
+    }
+
+    return this.browserSupabase;
+  }
+
+  createServerSupabase(cookies: CookieMethodsServer): SupabaseClient {
+    return createServerClient(this.supabaseUrl, this.supabaseKey, {
+      cookies,
+    });
+  }
+
+  async syncAuthEvent(event: AuthEvent, session: Session | null): Promise<void> {
+    if (typeof window === "undefined" || event === "INITIAL_SESSION") {
+      return;
+    }
+
+    const target = this.resolveUrl("/api/auth/callback");
+
+    try {
+      await this.fetchImpl(target, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ event, session }),
+      });
+    } catch (error) {
+      console.error("Failed to sync auth state", error);
+    }
+  }
+
+  private resolveUrl(path: string): string {
+    if (/^https?:\/\//.test(path)) {
+      return path;
+    }
+
+    if (typeof window !== "undefined") {
+      return path;
+    }
+
+    if (!this.backendBaseUrl) {
+      return path;
+    }
+
+    return new URL(path, this.backendBaseUrl).toString();
   }
 
   /**
@@ -184,18 +245,62 @@ function createMockStore(): MockStore {
   return { users, transactions, delay };
 }
 
-function createAuthModule(supabase: SupabaseClient) {
-    return {
-      async signInWithCredentials(email: string, password: string) {
-        return supabase.auth.signInWithPassword({ email, password });
-      },
-      /**
-       * TODO: implement sign-out logic including cookie/session cleanup.
-       */
-      async signOut() {
+function createAuthModule(backend: BackendClient) {
+  return {
+    async signInWithCredentials(email: string, password: string) {
+      const supabase = backend.getBrowserSupabase();
+      return supabase.auth.signInWithPassword({ email, password });
+    },
+    async signOut() {
+      const supabase = backend.getBrowserSupabase();
+      await supabase.auth.signOut();
+    },
+    startAuthListener(
+      onChange?: (event: AuthEvent, session: Session | null) => void,
+    ): (() => void) {
+      const supabase = backend.getBrowserSupabase();
+
+      const {
+        data: { subscription },
+      } = supabase.auth.onAuthStateChange((event, session) => {
+        const authEvent = event as AuthEvent;
+        onChange?.(authEvent, session);
+        void backend.syncAuthEvent(authEvent, session);
+      });
+
+      return () => {
+        subscription.unsubscribe();
+      };
+    },
+    async syncAuthState(event: AuthEvent, session: Session | null) {
+      await backend.syncAuthEvent(event, session);
+    },
+    createServerClient(cookies: CookieMethodsServer) {
+      return backend.createServerSupabase(cookies);
+    },
+    async applyServerAuthEvent(
+      event: AuthEvent,
+      session: Session | null,
+      cookies: CookieMethodsServer,
+    ) {
+      const supabase = backend.createServerSupabase(cookies);
+
+      if (event === "SIGNED_OUT" || event === "USER_DELETED") {
         await supabase.auth.signOut();
-      },
-    };
+        return;
+      }
+
+      if (session?.access_token && session?.refresh_token) {
+        await supabase.auth.setSession({
+          access_token: session.access_token,
+          refresh_token: session.refresh_token,
+        });
+      }
+    },
+    getBrowserClient() {
+      return backend.getBrowserSupabase();
+    },
+  };
 }
 
 function createUsersModule(store: MockStore) {

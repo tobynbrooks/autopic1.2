@@ -15,7 +15,7 @@ err() {
 
 require_cmd() {
   local name="$1"
-  if ! command -v "$name" >/dev/null 2>&1; then
+  if ! command -v "$name" >/dev/null 12>&1; then
     err "Required command '$name' not found on PATH."
     exit 1
   fi

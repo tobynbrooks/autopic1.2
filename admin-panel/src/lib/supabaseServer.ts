@@ -1,29 +1,24 @@
-import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
+import { getBackendClient } from './api';
 
 export async function createServerSupabase() {
   const cookieStore = await cookies();
+  const backend = getBackendClient();
 
-  return createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return cookieStore.getAll();
-        },
-        setAll(cookiesToSet) {
-          try {
-            cookiesToSet.forEach(({ name, value, options }) => {
-              cookieStore.set(name, value, options);
-            });
-          } catch {
-            // The `setAll` method was called from a Server Component.
-            // This can be ignored if you have middleware refreshing
-            // user sessions.
-          }
-        },
-      },
-    }
-  );
+  return backend.modules.auth.createServerClient({
+    getAll() {
+      return cookieStore.getAll().map(({ name, value }) => ({ name, value }));
+    },
+    setAll(cookiesToSet) {
+      try {
+        cookiesToSet.forEach(({ name, value, options }) => {
+          // next/headers cookies() may return a read-only store in some contexts.
+          // Swallow errors if mutations are not permitted.
+          cookieStore.set?.(name, value, options);
+        });
+      } catch {
+        // Ignore when called from a Server Component without mutable cookies support.
+      }
+    },
+  });
 }

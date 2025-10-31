@@ -1,8 +1,6 @@
-import { createBrowserClient } from '@supabase/ssr';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { getBackendClient } from './api';
 
-export function createBrowserSupabase() {
-  return createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
-  );
+export function createBrowserSupabase(): SupabaseClient {
+  return getBackendClient().modules.auth.getBrowserClient();
 }

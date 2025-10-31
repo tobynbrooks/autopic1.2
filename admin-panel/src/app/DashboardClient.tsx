@@ -1,11 +1,10 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { Users, TrendingUp, Award, Plus, Search, Edit2, LogOut } from 'lucide-react';
 import { User, TyreTransaction } from '@/types';
 import { getBackendClient } from '@/lib/api';
-import { createBrowserSupabase } from '@/lib/supabaseClient';
 import { useGlobalError } from '@/app/useGlobalError';
 
 
@@ -38,15 +37,12 @@ export default function DashboardClient({ userEmail }: DashboardClientProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const raiseGlobalError = useGlobalError();
 
-  useEffect(() => {
-    loadDashboardData();
-  }, []);
-
-  const loadDashboardData = async () => {
+  const loadDashboardData = useCallback(async () => {
     try {
       setLoading(true);
       const [statsResponse, usersResponse, transactionsResponse] = await Promise.all([
         backend.modules.analytics.getUserStats(),
+        // TODO: Fix pagination
         backend.modules.users.getUsers(1, 10),
         backend.modules.transactions.getAllTransactions(1, 5),
       ]);
@@ -67,7 +63,11 @@ export default function DashboardClient({ userEmail }: DashboardClientProps) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [backend]);
+
+  useEffect(() => {
+    loadDashboardData();
+  }, [loadDashboardData]);
 
   const handleAddPoints = async () => {
     if (!selectedUser || !pointsAmount || !pointsDescription) return;
@@ -103,8 +103,7 @@ export default function DashboardClient({ userEmail }: DashboardClientProps) {
   };
 
   const handleLogout = async () => {
-    const supabase = createBrowserSupabase();
-    await supabase.auth.signOut();
+    await backend.modules.auth.signOut();
     router.push('/login');
     router.refresh();
   };
