@@ -175,6 +175,32 @@ npm start
 npm run lint
 ```
 
+- **What it does**: Runs the ESLint CLI with the shared Next.js core-web-vitals and TypeScript flat configs from `eslint.config.mjs`.
+- **Common fixes**: Prefer ES module `import` syntax, use typed APIs, and route client-side failures through the global error helper described below.
+
+## Error Handling & Monitoring
+
+- **Global boundary**: `src/app/global-error.tsx` renders whenever a client or server component throws. It reports exceptions to Sentry via `Sentry.captureException(error)`.
+- **Client helper**: `src/app/useGlobalError.ts` exposes `useGlobalError()`, a hook that stores an `Error` in state and rethrows on the next render so the global boundary can handle it. Use it in client components instead of `alert(...)`:
+
+  ```tsx
+  "use client";
+
+  import { useGlobalError } from "@/app/useGlobalError";
+
+  const onSubmit = async () => {
+    try {
+      // ...
+    } catch (err) {
+      raiseGlobalError(err);
+    }
+  };
+
+  const raiseGlobalError = useGlobalError();
+  ```
+
+- **Server code**: For actions or loaders, simply `throw` the caught error (or `new Error("...", { cause: err })`) so the App Router bubbling reaches the same boundary.
+
 ## API Integration
 
 The admin panel communicates with a backend API (defined in `src/lib/api.ts`) for:

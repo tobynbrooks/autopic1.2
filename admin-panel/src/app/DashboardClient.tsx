@@ -2,10 +2,12 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { Users, TrendingUp, Award, Activity, Plus, Search, Edit2, LogOut } from 'lucide-react';
+import { Users, TrendingUp, Award, Plus, Search, Edit2, LogOut } from 'lucide-react';
 import { User, TyreTransaction } from '@/types';
 import { getBackendClient } from '@/lib/api';
 import { createBrowserSupabase } from '@/lib/supabaseClient';
+import { useGlobalError } from '@/app/useGlobalError';
+
 
 interface DashboardStats {
   totalUsers: number;
@@ -34,6 +36,7 @@ export default function DashboardClient({ userEmail }: DashboardClientProps) {
   const [pointsAmount, setPointsAmount] = useState('');
   const [pointsDescription, setPointsDescription] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const raiseGlobalError = useGlobalError();
 
   useEffect(() => {
     loadDashboardData();
@@ -78,26 +81,22 @@ export default function DashboardClient({ userEmail }: DashboardClientProps) {
         pointsDescription
       );
 
-      if (response.success) {
-        // Update the user in the list
-        setUsers(prev => prev.map(u =>
-          u.id === selectedUser.id ? response.data : u
-        ));
-
-        // Reset form
-        setSelectedUser(null);
-        setPointsAmount('');
-        setPointsDescription('');
-
-        // Reload dashboard data to get updated stats and transactions
-        loadDashboardData();
-
-        alert('Points added successfully!');
-      } else {
+      if (!response.success || !response.data) {
         alert('Failed to add points: ' + response.error);
+        return;
       }
+
+      const updatedUser: User = response.data;
+      // TODO: Revisit double-update once a single source of truth (either cached list or refetch) is decided.
+      // instant ui update
+      setUsers(prev => prev.map(u => (u.id === selectedUser.id ? updatedUser : u)));
+      // refetch
+      await loadDashboardData();
+      setPointsAmount('');
+      setPointsDescription('');
+      alert('Points added successfully!');
     } catch (error) {
-      alert('Failed to add points');
+      raiseGlobalError(error);
     } finally {
       setIsSubmitting(false);
     }

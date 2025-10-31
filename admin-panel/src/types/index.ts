@@ -10,6 +10,11 @@ export interface User {
   notificationsEnabled: boolean;
 }
 
+export interface TransactionMetadata {
+  addedByAdmin?: boolean;
+  [key: string]: unknown;
+}
+
 export interface TyreTransaction {
   id: string;
   userId: string;
@@ -17,7 +22,7 @@ export interface TyreTransaction {
   type: 'earned' | 'redeemed';
   description: string;
   createdAt: string;
-  metadata?: Record<string, any>;
+  metadata?: TransactionMetadata;
 }
 
 export interface AdminUser {
@@ -35,7 +40,7 @@ export interface AdminSession {
 }
 
 export interface ApiResponse<T> {
-  data: T;
+  data: T | null;
   success: boolean;
   error?: string;
 }

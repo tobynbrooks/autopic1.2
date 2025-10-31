@@ -2,31 +2,34 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getBackendClient } from '@/lib/api';
+import { useGlobalError } from '@/app/useGlobalError';
 
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const raiseGlobalError = useGlobalError();
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setError(null);
+    setFormError(null);
     setLoading(true);
 
     try {
       const backend = getBackendClient();
-      const { error } = await backend.modules.auth.signInWithCredentials(email, password);
+      const { error: signInError } = await backend.modules.auth.signInWithCredentials(email, password);
 
-      if (error) {
-        setError(error.message);
+      if (signInError) {
+        setFormError(signInError.message);
       } else {
         router.push('/'); // redirect to the dashboard after login
         router.refresh();
       }
     } catch (err) {
-      setError('An unexpected error occurred. Please try again.');
+      setFormError('An unexpected error occurred. Please try again.');
+      raiseGlobalError(err);
     } finally {
       setLoading(false);
     }
@@ -41,9 +44,9 @@ export default function LoginPage() {
             <p className="text-gray-600 mt-2">Sign in to access the admin panel</p>
           </div>
 
-          {error && (
+          {formError && (
             <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-md">
-              <p className="text-sm">{error}</p>
+              <p className="text-sm">{formError}</p>
             </div>
           )}
 
