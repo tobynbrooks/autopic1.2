@@ -1,10 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { Users, TrendingUp, Award, Activity, Plus, Search, Edit2, LogOut } from 'lucide-react';
 import { User, TyreTransaction } from '@/types';
-import { adminApi } from '@/lib/api';
+import { getBackendClient } from '@/lib/api';
 import { createBrowserSupabase } from '@/lib/supabaseClient';
 
 interface DashboardStats {
@@ -24,6 +24,7 @@ interface DashboardClientProps {
 
 export default function DashboardClient({ userEmail }: DashboardClientProps) {
   const router = useRouter();
+  const backend = useMemo(() => getBackendClient(), []);
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [users, setUsers] = useState<User[]>([]);
   const [recentTransactions, setRecentTransactions] = useState<RecentTransaction[]>([]);
@@ -42,9 +43,9 @@ export default function DashboardClient({ userEmail }: DashboardClientProps) {
     try {
       setLoading(true);
       const [statsResponse, usersResponse, transactionsResponse] = await Promise.all([
-        adminApi.getUserStats(),
-        adminApi.getUsers(1, 10),
-        adminApi.getAllTransactions(1, 5),
+        backend.modules.analytics.getUserStats(),
+        backend.modules.users.getUsers(1, 10),
+        backend.modules.transactions.getAllTransactions(1, 5),
       ]);
 
       if (statsResponse.success) {
@@ -71,7 +72,7 @@ export default function DashboardClient({ userEmail }: DashboardClientProps) {
     setIsSubmitting(true);
     try {
       const amount = parseInt(pointsAmount);
-      const response = await adminApi.updateUserPoints(
+      const response = await backend.modules.rewards.updateUserPoints(
         selectedUser.id,
         amount,
         pointsDescription

@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { createBrowserSupabase } from '@/lib/supabaseClient';
+import { getBackendClient } from '@/lib/api';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -16,11 +16,8 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const supabase = createBrowserSupabase();
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password
-      });
+      const backend = getBackendClient();
+      const { error } = await backend.modules.auth.signInWithCredentials(email, password);
 
       if (error) {
         setError(error.message);

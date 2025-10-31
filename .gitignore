@@ -117,3 +117,5 @@ Thumbs.db
 /admin-panel/.next/
 /admin-panel/node_modules/
 /admin-panel/.vercel/
+
+/.local-dev-logs/
