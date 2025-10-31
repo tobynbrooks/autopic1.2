@@ -139,47 +139,17 @@ RedemptionTiers: [
 
 ## 🚀 Quick Start
 
-### 📱 Mobile App Development (Recommended)
+### Starting the Expo Mobile App
 
-**Two-terminal setup for full development:**
-
-```bash
-# Terminal 1: Start Metro bundler (development server) from root 
-npm start
-
-# Terminal 2: Build and run iOS app, from root 
-npx expo run:ios
-```
-
-**What this does:**
-- **Terminal 1**: Serves your JavaScript code with hot reload
-- **Terminal 2**: Builds the iOS app and installs it on simulator/device
-- **Result**: App runs with live debugging and console logs
-
-### 💻 Alternative: Xcode Development
-
-For native iOS debugging and device testing:
+Always run the app using the managed Expo workflow:
 
 ```bash
-# 1. Install iOS dependencies (CocoaPods)
-cd ios
-pod install
-
-# 2. Open the workspace in Xcode
-open TyreRewards.xcworkspace
+npx expo start
 ```
 
-**Xcode Setup Steps:**
-1. **Open the workspace**: Always open `TyreRewards.xcworkspace` (not the .xcodeproj file)
-2. **Select target**: Choose "TyreRewards" as the target scheme
-3. **Select simulator**: Choose your preferred iOS simulator (iPhone 15, iPhone 14, etc.)
-4. **Build and run**: Press `Cmd + R` or click the play button
 
-**Important Notes:**
-- The workspace file (`TyreRewards.xcworkspace`) includes all CocoaPods dependencies
-- Make sure you have Xcode 15+ installed for React Native compatibility
-- If you encounter build issues, try cleaning the build folder (`Cmd + Shift + K`)
-- For device testing, ensure your Apple Developer account is configured in Xcode
+This command starts the app in Expo Go without generating native iOS or Android folders.  
+Do **not** use `npx expo run:ios` or `npx expo run:android`, as these commands create native projects and move the app into the bare workflow.
 
 ### 🔧 Troubleshooting
 

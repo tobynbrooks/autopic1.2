@@ -1,3 +1,6 @@
+# Note required when using plain Expo
+ios/
+
 # Dependencies
 node_modules/
 */node_modules/

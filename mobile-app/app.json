@@ -25,7 +25,15 @@
       "bundler": "metro"
     },
     "plugins": [
-      "expo-font"
+      "expo-font",
+      [
+        "@sentry/react-native/expo",
+        {
+          "url": "https://sentry.io/",
+          "project": "mobile-app",
+          "organization": "autopic"
+        }
+      ]
     ]
   }
 }

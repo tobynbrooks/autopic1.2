@@ -1,0 +1,53 @@
+name: Admin Panel Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Deployment environment"
+        default: production
+        required: false
+
+jobs:
+  release:
+    name: Build & Upload Sentry Sourcemaps
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_VERSION: ${{ github.sha }}
+      NEXT_TELEMETRY_DISABLED: '1'
+    defaults:
+      run:
+        working-directory: admin-panel
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: admin-panel/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Next.js bundle
+        env:
+          SENTRY_RELEASE: ${{ env.RELEASE_VERSION }}
+        run: npm run build
+
+      - name: Upload sourcemaps to Sentry
+        uses: getsentry/action-release@v2
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT_ADMIN }}
+        with:
+          environment: ${{ github.event.inputs.environment || 'production' }}
+          version: ${{ env.RELEASE_VERSION }}
+          sourcemaps: |
+            admin-panel/.next
+          url_prefix: '~/_next'
+          finalize: true
+          set_commits: auto

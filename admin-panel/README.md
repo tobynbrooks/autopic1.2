@@ -34,7 +34,11 @@ NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your_supabase_anon_key
 ```
 
-These values can be found in your Supabase project dashboard under **Settings → API**.
+These values can be found in your Supabase project dashboard under 
+
+**Settings → API Keys** \
+or \
+**Top Navigation → Connect → App Frameworks**.
 
 ## Installation
 
