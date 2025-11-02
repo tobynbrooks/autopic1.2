@@ -33,12 +33,17 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Upload sourcemaps to Sentry
-        env:
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
-          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT_MOBILE }}
+#      - name: Upload sourcemaps to Sentry
+#        env:
+#          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+#          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+#          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT_MOBILE }}
+#        run: |
+#          npx sentry-expo upload-sourcemaps \
+#            --release ${{ env.RELEASE_VERSION }} \
+#            --environment ${{ github.event.inputs.environment || 'production' }}
+
+      - name: Build and Deploy Mobile app
         run: |
-          npx sentry-expo upload-sourcemaps \
-            --release ${{ env.RELEASE_VERSION }} \
-            --environment ${{ github.event.inputs.environment || 'production' }}
+          eas whoami || eas login --token ${{ secrets.EXPO_GITHUB_TOKEN }}
+

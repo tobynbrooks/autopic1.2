@@ -1,0 +1,28 @@
+jobs:
+  determine_scope:
+    runs-on: ubuntu-latest
+    outputs:
+      mobile_changed: ${{ steps.changes.outputs.mobile }}
+      admin_changed: ${{ steps.changes.outputs.admin }}
+      backend_changed: ${{ steps.changes.outputs.backend }}
+      native_changed: ${{ steps.native.outputs.native }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Detect folder changes
+        id: changes
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            mobile: "mobile-app/**"
+            admin: "admin-panel/**"
+            backend: "supabase/**"
+
+      - name: Detect native-level changes
+        id: native
+        run: |
+          if git diff --name-only origin/main...HEAD | grep -E "(app\.json|package\.json|android|ios)"; then
+            echo "native=true" >> $GITHUB_OUTPUT
+          else
+            echo "native=false" >> $GITHUB_OUTPUT
+          fi

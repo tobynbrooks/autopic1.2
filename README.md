@@ -3,6 +3,28 @@
 A comprehensive rewards system inspired by Starbucks, designed for automotive service centers. Users earn "tyres" for every pound spent and can redeem them for discounts and services.
 
 
+## Release and Testing Strategy
+The [Expo documentation](https://docs.expo.dev/eas-update/deployment-patterns/) describes different deployment patterns.
+
+For speed and simplicity the following approach is used for the MVP:
+
+1. local development with mocks
+2. local development with local infrastructure:
+   1. mobile-app with Expo GO running in an emulator using dev Sentry
+   2. Sentry in development
+   3. Supabase in Docker using dev Sentry
+   4. admin-panel running locally 
+
+3. Preview
+   1. Sentry preview
+   2. Supabase staging
+   3. admin-panel in Vercel preview
+   4. mobile-app in Testflight (up to 100 testuser)
+
+4. production:
+   tbd
+
+
 ## Branching Strategy
 
 This repository follows a **simple and linear branching model** optimized for small teams and continuous delivery.

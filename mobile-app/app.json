@@ -2,7 +2,6 @@
   "expo": {
     "name": "Tyre Rewards",
     "slug": "tyre-rewards-app",
-    "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "splash": {
@@ -14,7 +13,10 @@
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.anonymous.tyre-rewards-app"
+      "bundleIdentifier": "com.anonymous.tyre-rewards-app",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -34,6 +36,18 @@
           "organization": "autopic"
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "3a9b9c58-af9a-44a0-a71a-645520cd8774"
+      }
+    },
+    "owner": "autopic",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/3a9b9c58-af9a-44a0-a71a-645520cd8774"
+    }
   }
 }
