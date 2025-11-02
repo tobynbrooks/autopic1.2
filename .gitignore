@@ -1,1 +1,7 @@
 /.idea/
+/.vercel/project.json
+/.vercel/README.txt
+/admin-panel/.env*
+/admin-panel/.next/
+/admin-panel/node_modules/
+/admin-panel/.vercel/
