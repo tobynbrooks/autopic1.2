@@ -44,9 +44,12 @@
     },
     "owner": "autopic",
     "runtimeVersion": {
-      "policy": "appVersion"
+      "policy": "sdkVersion"
     },
     "updates": {
+      "enabled": true,
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0,
       "url": "https://u.expo.dev/3a9b9c58-af9a-44a0-a71a-645520cd8774"
     }
   }
