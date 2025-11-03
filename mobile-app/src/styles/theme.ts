@@ -6,7 +6,7 @@ const { width, height } = Dimensions.get('window');
 // Starbucks color palette
 export const colors = {
   // Primary Starbucks green
-  primary: '#00704A',
+  primary: '#000000', //'#00704A',
   primaryLight: '#1E3932',
   primaryDark: '#004C33',
   
