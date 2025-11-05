@@ -1,0 +1,27 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Deployment.puml
+
+title C4 Deployment Diagram – reward_autopic
+
+Person(customer, "Customer", "End user of the mobile app")
+Person(admin, "Admin", "Administrator managing the system")
+
+Deployment_Node(mobileApp, "Mobile App", "Expo / React Native", "Client application used by end users", $tags="MobileApp")
+AddElementTag("MobileApp", $bgColor="#B3D9FF")
+UpdateElementStyle(mobileApp, $bgColor="#B3D9FF")
+
+Deployment_Node(adminPanel, "Admin Panel", "Next.js (deployed on Vercel)", "Web application for administrators", $tags="AdminPanel")
+AddElementTag("AdminPanel", $bgColor="#B3D9FF")
+UpdateElementStyle(adminPanel, $bgColor="#B3D9FF")
+
+Deployment_Node(backend, "Backend", "Supabase", "API and database backend", $tags="Backend")
+AddElementTag("Backend", $bgColor="#B3D9FF")
+UpdateElementStyle(backend, $bgColor="#B3D9FF")
+
+Rel(customer, mobileApp, "Uses", "Mobile interaction")
+Rel(admin, adminPanel, "Uses", "Web interface")
+
+Rel(mobileApp, backend, "Uses API", "HTTPS/JSON")
+Rel(adminPanel, backend, "Reads and writes data", "HTTPS/JSON")
+
+@enduml

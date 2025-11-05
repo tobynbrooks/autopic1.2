@@ -2,6 +2,50 @@
 
 A comprehensive rewards system inspired by Starbucks, designed for automotive service centers. Users earn "tyres" for every pound spent and can redeem them for discounts and services.
 
+## Local Development
+
+### Prerequisites
+- Docker must be installed
+
+### Setup
+Env for mobile-app and admin-panel must exist. 
+
+`mobile-app/.env.local`:
+
+    SENTRY_DSN=https://5a5321d90bb906afd6c97e7b81b349eb@o4510274412281856.ingest.de.sentry.io/4510274422636624
+    NEXT_PUBLIC_SUPABASE_URL=http://localhost:54321
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH
+
+
+`admin-panel/.env.local`:
+
+    SENTRY_DSN=https://5a5321d90bb906afd6c97e7b81b349eb@o4510274412281856.ingest.de.sentry.io/4510274422636624
+    NEXT_PUBLIC_SUPABASE_URL=http://localhost:54321
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH
+
+> 💡 The Supabase settings are printed in console on startup.
+
+### Start
+The `start-local.sh` and `stop-local.sh` scripts can be used to start/stop all nodes locally:
+
+- admin-panel (npm run dev)
+- mobile-app (Expo Go) 
+- Supabase (Docker)
+
+### Error handling
+
+#### iOPhone device not found
+
+- Install the missing simulator runtime via Xcode → Settings → Platforms (older Xcode: Preferences → Components). Grab the iOS runtime that supplies “iPhone 15” (typically iOS 17/18). Then rerun npx expo run:ios --device "iPhone 15" once to reinstall the dev client.
+- Alternative: edit `start-local.sh`
+````shell
+    # to launch a simulator that you do have installed:
+    bash
+    npx expo start --clear --ios --device "iPhone 14" --non-interactive 
+````
+- (Or drop --non-interactive so Expo prompts you to choose.)
+- After the runtime or device choice is fixed, the script will open the simulator normally and the deep link error will disappear.mo    
+
 
 ## Release and Testing Strategy
 The [Expo documentation](https://docs.expo.dev/eas-update/deployment-patterns/) describes different deployment patterns.

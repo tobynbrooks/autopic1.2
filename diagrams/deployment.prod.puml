@@ -1,0 +1,99 @@
+@startuml
+' that define ENV, SUPABASE_URL, SUPABASE_KEY, BACKEND_URL before including this file.
+
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Deployment.puml
+
+title C4 Deployment Diagram – reward_autopic (production)
+skinparam NoteTextAlignment left
+
+Person(customer, "Customer")
+Person(admin, "Admin")
+
+Deployment_Node(mobileApp, "Mobile App (production)", "Expo / React Native", "")
+Deployment_Node(adminPanel, "Admin Panel (production)", "Next.js (Vercel)", "")
+Deployment_Node(backend, "Backend (production)", "Supabase", "Key: ${SUPABASE_DSN}\nURL: SUPABASE_URL\nProject ID: YOUR_SUPABASE_PROJECT_ID")
+Deployment_Node(sentry, "Sentry (production)", "Supabase")
+Rel(customer, mobileApp, "Uses")
+Rel(admin, adminPanel, "Uses")
+Rel(mobileApp, backend, "API calls")
+Rel(mobileApp, sentry, "Logging + Tracing")
+Rel(adminPanel, backend, "Data access")
+Rel(adminPanel, sentry, "Logging + Tracing")
+Rel(backend, sentry, "Logging + Tracing")
+
+note as MobileAppConfig
+= mobile-app config
+
+== .env
+
+PUBLIC_SUPABASE_URL
+PUBLIC_SUPABASE_PUBLISHABLE_KEY
+SENTRY_DSN
+
+== app.json
+
+**Sentry&#160;URL**:
+https://sentry.io/&#160;(autopic/mobile-app)
+
+**EAS Project ID:**
+3a9b9c58-af9a-44a0-a71a-645520cd8774
+
+**Distribution Channel:**
+dev | preview | production
+
+**ASC App ID:**
+6754820446
+
+**OTA Updates URL:**
+https://u.expo.dev/3a9b9c58-af9a-44a0-a71a-645520cd8774
+
+end note
+
+mobileApp .. MobileAppConfig : configuration
+
+note as AdminPanelConfig
+= admin-panel config
+
+== .env
+
+NEXT_PUBLIC_SUPABASE_URL
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+NEXT_SENTRY_DSN
+
+== app.json
+
+**Sentry&#160;URL**:
+https://sentry.io/&#160;(autopic/admin-panel)
+
+**Vercel Project:**
+reward-admin-panel
+
+**Environment:**
+dev | preview | production
+
+end note
+
+adminPanel .. AdminPanelConfig : configuration
+
+note as BackendConfig
+= backend config
+
+== .env
+
+PUBLIC_SUPABASE_URL
+PUBLIC_SUPABASE_PUBLISHABLE_KEY
+SENTRY_DSN
+SUPABASE_SERVICE_ROLE_KEY
+SUPABASE_JWT_SECRET
+
+== project
+
+**Supabase Project ID:** YOUR_SUPABASE_PROJECT_ID
+**Auth URL:** https://auth.prod.supabase.co
+**Database URL:** https://db.prod.supabase.co
+**Storage URL:** https://storage.prod.supabase.co
+end note
+
+backend .. BackendConfig : configuration
+
+@enduml
