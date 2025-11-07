@@ -14,41 +14,77 @@ import { colors, typography, spacing, borderRadius, shadows } from '../styles/th
 import { useAuth } from '../contexts/AuthContext';
 
 interface OnboardingData {
-  name: string;
+  firstName: string;
+  lastName: string;
   email: string;
+  password: string;
   carRegistration: string;
   notificationsEnabled: boolean;
 }
 
 const OnboardingScreen: React.FC = () => {
   const [step, setStep] = useState(1);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [data, setData] = useState<OnboardingData>({
-    name: '',
+    firstName: '',
+    lastName: '',
     email: '',
+    password: '',
     carRegistration: '',
     notificationsEnabled: true,
   });
-  const { completeOnboarding } = useAuth();
+  const { signUp } = useAuth();
 
-  const handleNext = () => {
-    if (step === 1 && !data.name.trim()) {
-      Alert.alert('Required', 'Please enter your name');
-      return;
+  const validateStep = () => {
+    switch (step) {
+      case 1:
+        if (!data.firstName.trim()) {
+          Alert.alert('Required', 'Please enter your first name');
+          return false;
+        }
+        if (!data.lastName.trim()) {
+          Alert.alert('Required', 'Please enter your last name');
+          return false;
+        }
+        return true;
+      case 2: {
+        if (!data.email.trim()) {
+          Alert.alert('Required', 'Please enter your email');
+          return false;
+        }
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(data.email.trim().toLowerCase())) {
+          Alert.alert('Invalid Email', 'Please enter a valid email address');
+          return false;
+        }
+        if (!data.password.trim() || data.password.length < 8) {
+          Alert.alert('Weak Password', 'Password must be at least 8 characters long');
+          return false;
+        }
+        return true;
+      }
+      case 3:
+        if (!data.carRegistration.trim()) {
+          Alert.alert('Required', 'Please enter your car registration');
+          return false;
+        }
+        return true;
+      default:
+        return true;
     }
-    if (step === 2 && !data.email.trim()) {
-      Alert.alert('Required', 'Please enter your email');
-      return;
-    }
-    if (step === 3 && !data.carRegistration.trim()) {
-      Alert.alert('Required', 'Please enter your car registration');
+  };
+
+  const handleNext = async () => {
+    if (!validateStep()) {
       return;
     }
 
     if (step < 4) {
       setStep(step + 1);
-    } else {
-      handleComplete();
+      return;
     }
+
+    await handleComplete();
   };
 
   const handleBack = () => {
@@ -57,14 +93,30 @@ const OnboardingScreen: React.FC = () => {
     }
   };
 
-  const handleComplete = () => {
-    Alert.alert(
-      'Welcome!',
-      'Your account has been created successfully. You can now start earning tyres!',
-      [{ text: 'Get Started', onPress: () => {
-        completeOnboarding(); // This will set hasCompletedOnboarding to true and navigate to main app
-      }}]
-    );
+  const handleComplete = async () => {
+    setIsSubmitting(true);
+    try {
+      await signUp({
+        email: data.email.trim().toLowerCase(),
+        password: data.password,
+        firstName: data.firstName.trim(),
+        lastName: data.lastName.trim(),
+        carRegistration: data.carRegistration.trim().toUpperCase(),
+        notificationsEnabled: data.notificationsEnabled,
+      });
+
+      Alert.alert(
+        'Welcome!',
+        'Your account has been created. You can now start earning tyres!',
+        [{ text: 'Continue' }],
+      );
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Something went wrong creating your account.';
+      Alert.alert('Sign-up failed', message);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const renderStep = () => {
@@ -72,16 +124,22 @@ const OnboardingScreen: React.FC = () => {
       case 1:
         return (
           <View style={styles.stepContainer}>
-            <Text style={styles.stepTitle}>What's your name?</Text>
+            <Text style={styles.stepTitle}>Let's get to know you</Text>
             <Text style={styles.stepDescription}>
-              We'll use this to personalize your experience
+              We'll use this information to personalize your experience
             </Text>
             <Input
-              label="Full Name"
-              placeholder="Enter your full name"
-              value={data.name}
-              onChangeText={(name) => setData({ ...data, name })}
+              label="First Name"
+              placeholder="Enter your first name"
+              value={data.firstName}
+              onChangeText={(firstName) => setData({ ...data, firstName })}
               autoFocus
+            />
+            <Input
+              label="Last Name"
+              placeholder="Enter your last name"
+              value={data.lastName}
+              onChangeText={(lastName) => setData({ ...data, lastName })}
             />
           </View>
         );
@@ -100,6 +158,14 @@ const OnboardingScreen: React.FC = () => {
               onChangeText={(email) => setData({ ...data, email })}
               keyboardType="email-address"
               autoFocus
+            />
+            <Input
+              label="Password"
+              placeholder="Create a secure password"
+              value={data.password}
+              onChangeText={(password) => setData({ ...data, password })}
+              secureTextEntry
+              helperText="Minimum 8 characters"
             />
           </View>
         );
@@ -181,10 +247,11 @@ const OnboardingScreen: React.FC = () => {
           />
         )}
         <Button
-          title={step === 4 ? 'Complete Setup' : 'Next'}
+          title={step === 4 ? (isSubmitting ? 'Creating account...' : 'Complete Setup') : 'Next'}
           onPress={handleNext}
           variant="primary"
           style={styles.nextButton}
+          disabled={isSubmitting}
         />
       </View>
     </SafeAreaView>

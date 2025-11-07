@@ -34,6 +34,13 @@ require_cmd() {
   fi
 }
 
+ensure_docker_running() {
+  if ! docker info >/dev/null 2>&1; then
+    err "Docker does not appear to be running. Please start Docker Desktop or the Docker daemon and retry."
+    exit 1
+  fi
+}
+
 load_env_file() {
   local env_file="$1"
   if [[ -f "$env_file" ]]; then
@@ -166,6 +173,8 @@ main() {
   require_cmd npm
   require_cmd npx
   require_cmd curl
+
+  ensure_docker_running
 
   mkdir -p "$LOG_DIR"
   : >"$SUPABASE_LOG"

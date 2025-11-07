@@ -15,6 +15,7 @@ interface InputProps extends TextInputProps {
   required?: boolean;
   containerStyle?: ViewStyle;
   inputStyle?: ViewStyle;
+  helperText?: string;
 }
 
 const Input: React.FC<InputProps> = ({
@@ -23,6 +24,7 @@ const Input: React.FC<InputProps> = ({
   required = false,
   containerStyle,
   inputStyle,
+  helperText,
   onFocus,
   onBlur,
   ...props
@@ -62,6 +64,7 @@ const Input: React.FC<InputProps> = ({
         {...props}
       />
       {error && <Text style={styles.errorText}>{error}</Text>}
+      {!error && helperText && <Text style={styles.helperText}>{helperText}</Text>}
     </View>
   );
 };
@@ -100,6 +103,11 @@ const styles = StyleSheet.create({
   errorText: {
     fontSize: typography.fontSize.xs,
     color: colors.error,
+    marginTop: spacing.xs,
+  },
+  helperText: {
+    fontSize: typography.fontSize.xs,
+    color: colors.textSecondary,
     marginTop: spacing.xs,
   },
 });

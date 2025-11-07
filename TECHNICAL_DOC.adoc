@@ -1,0 +1,47 @@
+== Superbase Database
+
+=== Generate types
+    supabase gen types \
+    --schema public \
+    --lang typescript \
+    --local \
+    > shared/types.ts
+
+=== Overwrite Database Schema
+    cd mobile-app
+
+=== Create dummy user
+    cd supabase
+    ./scripts/create-customer.sh
+
+=== Edge Functions
+
+1. Install project-scoped Deno (runtime 2.1.x)
+
+    cd supabase
+    DENO_VERSION=2.1.4 bash scripts/install-deno.sh
+    export PATH="$PWD/.deno/bin:$PATH"
+
+2. Regenerate lockfile (first run or when dependencies change)
+
+    cd functions/signup-customer
+    rm -f deno.lock
+    deno cache --lock=deno.lock --write-lock --reload index.ts
+    cd ../..
+
+3. Serve function locally (ensure env file includes `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`)
+
+    supabase functions serve signup-customer --env-file ./supabase/.env.local
+
+4. Test via curl (requires `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`)
+
+    curl -i \
+      -X POST http://127.0.0.1:54321/functions/v1/signup-customer \
+      -H "Authorization: Bearer $EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY" \
+      -H "apikey: $EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{"email":"alice@example.com","password":"Secret123!","firstName":"Alice","lastName":"Example","carRegistration":"ABC123","notificationsEnabled":true}'
+
+5. Expo/mobile configuration
+
+    Define `EXPO_PUBLIC_SUPABASE_FUNCTIONS_URL` in `mobile-app/.env.local` (e.g. `http://127.0.0.1:54321/functions/v1`) so the app calls the edge function during onboarding.

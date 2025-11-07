@@ -1,30 +1,3 @@
-// Shared types with the main app
-export interface User {
-  id: string;
-  email: string;
-  name: string;
-  carRegistration: string;
-  tyres: number;
-  createdAt: string;
-  updatedAt: string;
-  notificationsEnabled: boolean;
-}
-
-export interface TransactionMetadata {
-  addedByAdmin?: boolean;
-  [key: string]: unknown;
-}
-
-export interface TyreTransaction {
-  id: string;
-  userId: string;
-  amount: number;
-  type: 'earned' | 'redeemed';
-  description: string;
-  createdAt: string;
-  metadata?: TransactionMetadata;
-}
-
 export interface AdminUser {
   id: string;
   email: string;
@@ -47,16 +20,15 @@ export interface ApiResponse<T> {
 
 export interface PaginatedResponse<T> {
   data: T[];
-  total: number;
   page: number;
   pageSize: number;
+  total: number;
   totalPages: number;
 }
 
-export interface UserStats {
-  totalUsers: number;
-  activeUsers: number;
-  totalTyresEarned: number;
-  totalTyresRedeemed: number;
-  averageTyresPerUser: number;
-}
+export type {
+  User,
+  TyreTransaction,
+  TransactionMetadata,
+  UserStats,
+} from '../../../shared/domain-types';

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -8,94 +8,75 @@ import {
   TouchableOpacity,
   Alert,
 } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import TyreProgressBar from '../components/TyreProgressBar';
 import ContactUs from '../components/ContactUs';
 import { colors, typography, spacing, borderRadius, layout } from '../styles/theme';
-import {
-  formatTyres,
-  REDEMPTION_TIERS
-} from '../utils/tyreCalculator';
-import { User } from '../types';
-import { supabaseService } from '../services/supabase';
+import { formatTyres, REDEMPTION_TIERS } from '../utils/tyreCalculator';
+import { useAuth } from '../contexts/AuthContext';
 
 
 const HomeScreen: React.FC = () => {
-  const [currentTyres, setCurrentTyres] = useState(8); // Mock user with 8 tyres
-  const [user, setUser] = useState<User | null>(null);
-  const [isFirstLogin, setIsFirstLogin] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const { user, loading } = useAuth();
+  const [currentTyres, setCurrentTyres] = useState(0);
 
-  // Load user data and determine if it's first login
   useEffect(() => {
-    const loadUserData = async () => {
-      try {
-        const currentUser = await supabaseService.getCurrentUser();
-        if (currentUser) {
-          setUser(currentUser);
-          setCurrentTyres(currentUser.tyres);
-          
-          // Check if this is first login by looking for existing login sessions
-          const hasLoggedInBefore = await AsyncStorage.getItem(`hasLoggedIn_${currentUser.id}`);
-          if (!hasLoggedInBefore) {
-            setIsFirstLogin(true);
-            // Mark that user has logged in before
-            await AsyncStorage.setItem(`hasLoggedIn_${currentUser.id}`, 'true');
-          } else {
-            setIsFirstLogin(false);
-          }
-        }
-      } catch (error) {
-        console.error('Error loading user data:', error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
+    setCurrentTyres(user?.tyres ?? 0);
+  }, [user?.tyres]);
 
-    loadUserData();
-  }, []);
+  const welcomeName = useMemo(() => {
+    if (!user) {
+      return 'there';
+    }
+    if (user.firstName) {
+      return user.firstName;
+    }
+    if (user.name) {
+      return user.name.split(' ')[0];
+    }
+    return user.email;
+  }, [user]);
 
-
-  // Generate personalized welcome message
   const getWelcomeMessage = () => {
-    if (isLoading) {
-      return '🛞 Welcome to Tyre Rewards';
+    if (loading) {
+      return 'Welcome to Tyre Rewards';
     }
-    
-    // Since Supabase isn't linked yet, use dummy name for now
-    const userName = user?.name || 'John';
-    
-    if (isFirstLogin) {
-      return `🛞 Welcome, ${userName}!`;
-    } else {
-      return `🛞 Welcome back, ${userName}!`;
+
+    if (!user) return 'Welcome back! Ready to earn more tyres?';
+
+    if (user.createdAt) {
+      const created = new Date(user.createdAt).getTime();
+      const hoursSinceCreation = (Date.now() - created) / (1000 * 60 * 60);
+      if (hoursSinceCreation < 24) {
+        return `Welcome, ${welcomeName}! Let's explore your rewards.`;
+      }
     }
+
+    return `Welcome back, ${welcomeName}! You're on track for great rewards.`;
   };
 
-
-  const handleRedemption = (tier: typeof REDEMPTION_TIERS[0]) => {
+  const handleRedemption = (tier: (typeof REDEMPTION_TIERS)[number]) => {
     if (currentTyres >= tier.tyres) {
       Alert.alert(
         'Redeem Tyres',
         `Redeem ${formatTyres(tier.tyres)} for:\n${tier.description}`,
         [
-          { 
-            text: 'Redeem', 
+          {
+            text: 'Redeem',
             onPress: () => {
-              setCurrentTyres(currentTyres - tier.tyres);
+              setCurrentTyres((prev) => Math.max(0, prev - tier.tyres));
               Alert.alert('Success!', `${tier.description} applied to your account!`);
-            }
+            },
           },
-          { text: 'Cancel', style: 'cancel' }
-        ]
-      );
-    } else {
-      Alert.alert(
-        'Insufficient Tyres',
-        `You need ${tier.tyres - currentTyres} more tyres for this reward.`
+          { text: 'Cancel', style: 'cancel' },
+        ],
       );
     }
+
+    Alert.alert(
+      'Insufficient Tyres',
+      `You need ${tier.tyres - currentTyres} more tyres for this reward.`,
+    );
   };
 
   return (

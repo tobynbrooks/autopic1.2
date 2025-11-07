@@ -1,5 +1,8 @@
 import { createBrowserClient, createServerClient, type CookieMethodsServer } from "@supabase/ssr";
-import { createClient, SupabaseClient, type AuthChangeEvent, type Session } from "@supabase/supabase-js";
+import type { SupabaseClient, AuthChangeEvent, Session } from "@supabase/supabase-js";
+import type { Database } from "../../../shared/types";
+type CustomerRow = Database["public"]["Tables"]["customers"]["Row"];
+
 import type {
   ApiResponse,
   PaginatedResponse,
@@ -9,6 +12,26 @@ import type {
 } from "@/types";
 
 type Fetcher = typeof fetch;
+
+function toUser(row: CustomerRow): User {
+  const fullName = [row.firstname, row.lastname]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
+
+  return {
+    id: row.id,
+    email: row.email,
+    name: fullName || row.firstname || row.lastname || row.email,
+    firstName: row.firstname,
+    lastName: row.lastname,
+    carRegistration: row.car_registration,
+    tyres: row.tyres_balance,
+    createdAt: row.created_at ?? new Date().toISOString(),
+    updatedAt: row.updated_at ?? new Date().toISOString(),
+    notificationsEnabled: row.notifications_enabled ?? false,
+  };
+}
 
 export type BackendClientConfig = {
   supabaseUrl: string;
@@ -30,19 +53,17 @@ export type BackendClientModules = {
 export type AuthEvent = AuthChangeEvent | "SIGNED_OUT" | "USER_DELETED";
 
 export class BackendClient {
-  private readonly supabase: SupabaseClient;
   private readonly supabaseUrl: string;
   private readonly supabaseKey: string;
   private readonly backendBaseUrl?: string;
   private readonly fetchImpl: Fetcher;
-  private browserSupabase: SupabaseClient | null = null;
+  private browserSupabase: SupabaseClient<Database> | null = null;
 
   readonly modules: BackendClientModules;
 
   constructor(config: BackendClientConfig) {
     this.supabaseUrl = config.supabaseUrl;
     this.supabaseKey = config.supabasePublishableKey;
-    this.supabase = createClient(this.supabaseUrl, this.supabaseKey);
     this.backendBaseUrl = config.backendBaseUrl;
     this.fetchImpl = config.customFetch ?? fetch;
 
@@ -50,18 +71,14 @@ export class BackendClient {
 
     this.modules = {
       auth: createAuthModule(this),
-      users: createUsersModule(mockStore),
+      users: createUsersModule(this),
       rewards: createRewardsModule(mockStore),
       transactions: createTransactionsModule(mockStore),
       analytics: createAnalyticsModule(mockStore),
     };
   }
 
-  get supabaseClient(): SupabaseClient {
-    return this.supabase;
-  }
-
-  getBrowserSupabase(): SupabaseClient {
+  getBrowserSupabase(): SupabaseClient<Database> {
     if (typeof window === "undefined") {
       throw new Error("Browser Supabase client requested on the server");
     }
@@ -73,7 +90,7 @@ export class BackendClient {
     return this.browserSupabase;
   }
 
-  createServerSupabase(cookies: CookieMethodsServer): SupabaseClient {
+  createServerSupabase(cookies: CookieMethodsServer): SupabaseClient<Database> {
     return createServerClient(this.supabaseUrl, this.supabaseKey, {
       cookies,
     });
@@ -177,6 +194,8 @@ function createMockStore(): MockStore {
       id: "mock-user-1",
       email: "user@example.com",
       name: "John Doe",
+      firstName: "John",
+      lastName: "Doe",
       carRegistration: "ABC123",
       tyres: 8,
       createdAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
@@ -187,6 +206,8 @@ function createMockStore(): MockStore {
       id: "mock-user-2",
       email: "jane@example.com",
       name: "Jane Smith",
+      firstName: "Jane",
+      lastName: "Smith",
       carRegistration: "XYZ789",
       tyres: 15,
       createdAt: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString(),
@@ -197,6 +218,8 @@ function createMockStore(): MockStore {
       id: "mock-user-3",
       email: "mike@example.com",
       name: "Mike Johnson",
+      firstName: "Mike",
+      lastName: "Johnson",
       carRegistration: "DEF456",
       tyres: 3,
       createdAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
@@ -303,47 +326,83 @@ function createAuthModule(backend: BackendClient) {
   };
 }
 
-function createUsersModule(store: MockStore) {
+function createUsersModule(backend: BackendClient) {
+  const getSupabaseClient = () => {
+    if (typeof window === "undefined") {
+      throw new Error("Users module requires a browser context");
+    }
+
+    return backend.getBrowserSupabase();
+  };
+
   return {
     async getUsers(
       page: number = 1,
       pageSize: number = 10,
       search?: string,
     ): Promise<PaginatedResponse<User>> {
-      await store.delay();
+      const supabase = getSupabaseClient();
+      const from = (page - 1) * pageSize;
+      const to = from + pageSize - 1;
 
-      let filtered = [...store.users];
-      if (search) {
-        const term = search.toLowerCase();
-        filtered = filtered.filter(
-          (user) =>
-            user.name.toLowerCase().includes(term) ||
-            user.email.toLowerCase().includes(term) ||
-            user.carRegistration.toLowerCase().includes(term),
+      let query = supabase
+        .from("customers")
+        .select("*", { count: "exact" })
+        .order("created_at", { ascending: false })
+        .range(from, to);
+
+      const trimmedSearch = search?.trim();
+      if (trimmedSearch) {
+        const term = `%${trimmedSearch}%`;
+        query = query.or(
+          [
+            `firstname.ilike.${term}`,
+            `lastname.ilike.${term}`,
+            `email.ilike.${term}`,
+            `car_registration.ilike.${term}`,
+          ].join(","),
         );
       }
 
-      const startIndex = (page - 1) * pageSize;
-      const paginated = filtered.slice(startIndex, startIndex + pageSize);
+      const { data, error, count } = await query;
+
+      if (error) {
+        throw new Error(`Failed to load customers: ${error.message}`);
+      }
+
+      const users = (data ?? []).map(toUser);
+      const total = count ?? users.length;
 
       return {
-        data: paginated,
-        total: filtered.length,
+        data: users,
+        total,
         page,
         pageSize,
-        totalPages: Math.ceil(filtered.length / pageSize),
+        totalPages: total > 0 ? Math.ceil(total / pageSize) : 0,
       };
     },
 
     async getUser(userId: string): Promise<ApiResponse<User>> {
-      await store.delay();
-
-      const user = store.users.find((u) => u.id === userId);
-      if (!user) {
-        return { success: false, error: "User not found", data: null as unknown as User };
+      if (!userId) {
+        return { success: false, error: "User ID is required", data: null };
       }
 
-      return { success: true, data: user };
+      const supabase = getSupabaseClient();
+      const { data, error } = await supabase
+        .from("customers")
+        .select("*")
+        .eq("id", userId)
+        .maybeSingle();
+
+      if (error) {
+        return { success: false, error: error.message, data: null };
+      }
+
+      if (!data) {
+        return { success: false, error: "User not found", data: null };
+      }
+
+      return { success: true, data: toUser(data) };
     },
   };
 }

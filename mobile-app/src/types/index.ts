@@ -1,25 +1,11 @@
-// Core user types
-export interface User {
-  id: string;
-  email: string;
-  name: string;
-  carRegistration: string;
-  tyres: number;
-  createdAt: string;
-  updatedAt: string;
-  notificationsEnabled: boolean;
-}
+import type { User, TyreTransaction } from '../../../shared/domain-types';
 
-// Reward system types
-export interface TyreTransaction {
-  id: string;
-  userId: string;
-  amount: number;
-  type: 'earned' | 'redeemed';
-  description: string;
-  createdAt: string;
-  metadata?: Record<string, any>;
-}
+export type {
+  User,
+  TyreTransaction,
+  TransactionMetadata,
+  UserStats,
+} from '../../../shared/domain-types';
 
 export interface RewardTier {
   id: string;
@@ -56,22 +42,4 @@ export interface ApiResponse<T> {
   data: T;
   success: boolean;
   error?: string;
-}
-
-// Supabase database types (placeholders for future implementation)
-export interface Database {
-  public: {
-    Tables: {
-      users: {
-        Row: User;
-        Insert: Omit<User, 'id' | 'createdAt' | 'updatedAt'>;
-        Update: Partial<Omit<User, 'id' | 'createdAt'>>;
-      };
-      tyre_transactions: {
-        Row: TyreTransaction;
-        Insert: Omit<TyreTransaction, 'id' | 'createdAt'>;
-        Update: Partial<Omit<TyreTransaction, 'id' | 'createdAt'>>;
-      };
-    };
-  };
 }

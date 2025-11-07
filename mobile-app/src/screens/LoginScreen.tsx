@@ -8,71 +8,69 @@ import {
   TouchableOpacity,
   ScrollView,
 } from 'react-native';
+import { useNavigation, type NavigationProp } from '@react-navigation/native';
 
 import Button from '../components/Button';
 import Input from '../components/Input';
 import { colors, typography, spacing, borderRadius, shadows } from '../styles/theme';
 import { useAuth } from '../contexts/AuthContext';
+import type { RootStackParamList } from '../types';
+
+const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const LoginScreen: React.FC = () => {
+  const navigation = useNavigation<NavigationProp<RootStackParamList>>();
+  const { signIn } = useAuth();
+
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const { login } = useAuth();
 
   const handleLogin = async () => {
-    if (!email.trim()) {
+    const trimmedEmail = email.trim().toLowerCase();
+    const trimmedPassword = password.trim();
+
+    if (!trimmedEmail) {
       Alert.alert('Required', 'Please enter your email address');
       return;
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
+    if (!emailRegex.test(trimmedEmail)) {
       Alert.alert('Invalid Email', 'Please enter a valid email address');
       return;
     }
 
+    if (!trimmedPassword) {
+      Alert.alert('Required', 'Please enter your password');
+      return;
+    }
+
     setIsLoading(true);
-
-    // Mock login process
-    setTimeout(() => {
+    try {
+      await signIn(trimmedEmail, trimmedPassword);
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Unable to sign in. Please try again later.';
+      Alert.alert('Sign-in failed', message);
+    } finally {
       setIsLoading(false);
-      Alert.alert(
-        'Magic Link Sent!',
-        `A login link has been sent to ${email}. Check your email and click the link to sign in.`,
-        [{ text: 'OK' }]
-      );
-    }, 2000);
-  };
-
-  const handleSignUp = () => {
-    Alert.alert(
-      'Create Account',
-      'This would navigate to the onboarding flow for new users.',
-      [{ text: 'OK' }]
-    );
+    }
   };
 
   const handleForgotPassword = () => {
     Alert.alert(
       'Forgot Password',
       'This would send a password reset email.',
-      [{ text: 'OK' }]
+      [{ text: 'OK' }],
     );
   };
 
-  const handleDevLogin = () => {
-    Alert.alert(
-      'Dev Login',
-      'Bypassing authentication for demo purposes.',
-      [{ text: 'Continue', onPress: () => {
-        login(); // This will set isAuthenticated to true and navigate to onboarding/main app
-      }}]
-    );
+  const handleSignUp = () => {
+    navigation.navigate('Onboarding');
   };
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Header */}
       <View style={styles.header}>
         <Text style={styles.brandTitle}>Autopic</Text>
         <Text style={styles.brandSubtitle}>by Best Autocentres</Text>
@@ -80,12 +78,11 @@ const LoginScreen: React.FC = () => {
         <Text style={styles.subtitle}>Sign in to your account</Text>
       </View>
 
-      {/* Content */}
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.formCard}>
           <Text style={styles.formTitle}>Welcome Back</Text>
           <Text style={styles.formDescription}>
-            Enter your email to receive a magic link for secure sign-in
+            Enter your email and password to access your rewards dashboard.
           </Text>
 
           <Input
@@ -98,8 +95,18 @@ const LoginScreen: React.FC = () => {
             autoComplete="email"
           />
 
+          <Input
+            label="Password"
+            placeholder="Enter your password"
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            autoCapitalize="none"
+            autoComplete="password"
+          />
+
           <Button
-            title={isLoading ? 'Sending...' : 'Send Magic Link'}
+            title={isLoading ? 'Signing In...' : 'Sign In'}
             onPress={handleLogin}
             fullWidth
             loading={isLoading}
@@ -107,24 +114,18 @@ const LoginScreen: React.FC = () => {
           />
 
           <TouchableOpacity onPress={handleForgotPassword}>
-            <Text style={styles.forgotPassword}>
-              Trouble signing in?
-            </Text>
+            <Text style={styles.forgotPassword}>Trouble signing in?</Text>
           </TouchableOpacity>
         </View>
 
-        {/* Divider */}
         <View style={styles.divider}>
           <View style={styles.dividerLine} />
           <Text style={styles.dividerText}>or</Text>
           <View style={styles.dividerLine} />
         </View>
 
-        {/* Sign Up */}
         <View style={styles.signUpCard}>
-          <Text style={styles.signUpText}>
-            New to Tyre Rewards?
-          </Text>
+          <Text style={styles.signUpText}>New to Tyre Rewards?</Text>
           <Button
             title="Create Account"
             onPress={handleSignUp}
@@ -134,39 +135,17 @@ const LoginScreen: React.FC = () => {
           />
         </View>
 
-        {/* Dev Login */}
-        <View style={styles.devCard}>
-          <Button
-            title="🔧 Dev Login (Demo)"
-            onPress={handleDevLogin}
-            variant="secondary"
-            fullWidth
-            style={styles.devButton}
-          />
-          <Button
-            title="🚀 Direct Login (Web Test)"
-            onPress={() => {
-              login();
-            }}
-            variant="ghost"
-            fullWidth
-            style={styles.devButtonSecond}
-          />
-        </View>
-
-        {/* Features */}
         <View style={styles.featuresCard}>
           <Text style={styles.featuresTitle}>Why join Tyre Rewards?</Text>
           <View style={styles.featuresList}>
-            <Text style={styles.featureItem}>🏎️ Earn 1 tyre per £1 spent</Text>
-            <Text style={styles.featureItem}>🎁 Redeem for great rewards</Text>
-            <Text style={styles.featureItem}>💬 Get support when you need it</Text>
-            <Text style={styles.featureItem}>📱 Track your balance easily</Text>
+            <Text style={styles.featureItem}>Earn 1 tyre per £1 spent</Text>
+            <Text style={styles.featureItem}>Redeem for great rewards</Text>
+            <Text style={styles.featureItem}>Get support when you need it</Text>
+            <Text style={styles.featureItem}>Track your balance easily</Text>
           </View>
         </View>
       </ScrollView>
 
-      {/* Footer */}
       <View style={styles.footer}>
         <Text style={styles.footerText}>
           By signing in, you agree to our Terms of Service and Privacy Policy
@@ -220,9 +199,9 @@ const styles = StyleSheet.create({
   },
   formCard: {
     backgroundColor: colors.white,
-    padding: spacing.xl,
-    borderRadius: borderRadius.xl,
-    ...shadows.lg,
+    padding: spacing.lg,
+    borderRadius: borderRadius.lg,
+    ...shadows.sm,
   },
   formTitle: {
     fontSize: typography.fontSize['2xl'],
@@ -279,23 +258,6 @@ const styles = StyleSheet.create({
   signUpButton: {
     width: '100%',
   },
-  devCard: {
-    backgroundColor: colors.backgroundTertiary,
-    padding: spacing.md,
-    borderRadius: borderRadius.lg,
-    alignItems: 'center',
-    marginBottom: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderStyle: 'dashed',
-  },
-  devButton: {
-    width: '100%',
-  },
-  devButtonSecond: {
-    width: '100%',
-    marginTop: spacing.sm,
-  },
   featuresCard: {
     backgroundColor: colors.backgroundTertiary,
     padding: spacing.lg,
@@ -316,6 +278,7 @@ const styles = StyleSheet.create({
     fontSize: typography.fontSize.base,
     color: colors.textSecondary,
     lineHeight: 22,
+    textAlign: 'center',
   },
   footer: {
     paddingHorizontal: spacing.md,
