@@ -1,19 +1,22 @@
 import { createBrowserClient, createServerClient, type CookieMethodsServer } from "@supabase/ssr";
 import type { SupabaseClient, AuthChangeEvent, Session } from "@supabase/supabase-js";
 import type { Database } from "../../../shared/types";
-type CustomerRow = Database["public"]["Tables"]["customers"]["Row"];
 
 import type {
   ApiResponse,
   PaginatedResponse,
+  TransactionMetadata,
   TyreTransaction,
   User,
   UserStats,
 } from "@/types";
 
 type Fetcher = typeof fetch;
-
-function toUser(row: CustomerRow): User {
+type CustomerRow = Database["public"]["Tables"]["customers"]["Row"];
+type TyreTransactionRow = Database["public"]["Tables"]["tyre_transactions"]["Row"] & {
+  customers?: unknown;
+};
+export function mapCustomerRowToUser(row: CustomerRow): User {
   const fullName = [row.firstname, row.lastname]
     .filter(Boolean)
     .join(" ")
@@ -30,6 +33,92 @@ function toUser(row: CustomerRow): User {
     createdAt: row.created_at ?? new Date().toISOString(),
     updatedAt: row.updated_at ?? new Date().toISOString(),
     notificationsEnabled: row.notifications_enabled ?? false,
+  };
+}
+
+export function mapTransactionRowToTyreTransaction(row: TyreTransactionRow): TyreTransaction {
+  const type = row.delta >= 0 ? "earned" : "redeemed";
+
+  return {
+    id: row.id,
+    userId: row.customer_id,
+    amount: Math.abs(row.delta),
+    type,
+    description: row.reason,
+    createdAt: row.created_at,
+    metadata: (row.metadata as TransactionMetadata | undefined) ?? undefined,
+  };
+}
+
+function createRewardsModule(backend: BackendClient) {
+  return {
+    async updateUserPoints(
+      userId: string,
+      amount: number,
+      description: string,
+      options?: { metadata?: TransactionMetadata },
+    ): Promise<ApiResponse<User>> {
+      if (!userId) {
+        return { success: false, error: "User ID is required", data: null };
+      }
+
+      if (!amount || Number.isNaN(amount)) {
+        return { success: false, error: "Amount must be a non-zero number", data: null };
+      }
+
+      if (!description?.trim()) {
+        return { success: false, error: "Description is required", data: null };
+      }
+
+      const response = await backend.request<ApiResponse<User>>("/api/rewards/adjust", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId, amount, description, metadata: options?.metadata }),
+      });
+
+      return response;
+    },
+
+    async fetchUser(userId: string): Promise<ApiResponse<User>> {
+      return backend.modules.users.getUser(userId);
+    },
+  };
+}
+
+function createTransactionsModule(backend: BackendClient) {
+  return {
+    async getUserTransactions(userId: string): Promise<ApiResponse<TyreTransaction[]>> {
+      if (!userId) {
+        return { success: false, error: "User ID is required", data: null };
+      }
+
+      const params = new URLSearchParams({ userId });
+      return backend.request<ApiResponse<TyreTransaction[]>>(
+        `/api/transactions/user?${params.toString()}`,
+      );
+    },
+
+    async getAllTransactions(
+      page: number = 1,
+      pageSize: number = 20,
+    ): Promise<PaginatedResponse<TyreTransaction & { userName: string }>> {
+      const params = new URLSearchParams({
+        page: String(page),
+        pageSize: String(pageSize),
+      });
+
+      return backend.request<PaginatedResponse<TyreTransaction & { userName: string }>>(
+        `/api/transactions?${params.toString()}`,
+      );
+    },
+  };
+}
+
+function createAnalyticsModule(backend: BackendClient) {
+  return {
+    async getUserStats(): Promise<ApiResponse<UserStats>> {
+      return backend.request<ApiResponse<UserStats>>("/api/analytics/user-stats");
+    },
   };
 }
 
@@ -67,14 +156,12 @@ export class BackendClient {
     this.backendBaseUrl = config.backendBaseUrl;
     this.fetchImpl = config.customFetch ?? fetch;
 
-    const mockStore = createMockStore();
-
     this.modules = {
       auth: createAuthModule(this),
       users: createUsersModule(this),
-      rewards: createRewardsModule(mockStore),
-      transactions: createTransactionsModule(mockStore),
-      analytics: createAnalyticsModule(mockStore),
+      rewards: createRewardsModule(this),
+      transactions: createTransactionsModule(this),
+      analytics: createAnalyticsModule(this),
     };
   }
 
@@ -136,11 +223,7 @@ export class BackendClient {
    * Supabase should be used directly via `this.supabase` when possible.
    */
   async request<TResponse>(path: string, init?: RequestInit): Promise<TResponse> {
-    if (!this.backendBaseUrl) {
-      throw new Error("Backend base URL is not configured");
-    }
-
-    const url = new URL(path, this.backendBaseUrl);
+    const url = this.resolveUrl(path);
     const response = await this.fetchImpl(url, init);
 
     if (!response.ok) {
@@ -181,92 +264,6 @@ export const getBackendClient = (() => {
     return instance;
   };
 })();
-
-type MockStore = {
-  users: User[];
-  transactions: TyreTransaction[];
-  delay: (ms?: number) => Promise<void>;
-};
-
-function createMockStore(): MockStore {
-  const users: User[] = [
-    {
-      id: "mock-user-1",
-      email: "user@example.com",
-      name: "John Doe",
-      firstName: "John",
-      lastName: "Doe",
-      carRegistration: "ABC123",
-      tyres: 8,
-      createdAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
-      updatedAt: new Date().toISOString(),
-      notificationsEnabled: true,
-    },
-    {
-      id: "mock-user-2",
-      email: "jane@example.com",
-      name: "Jane Smith",
-      firstName: "Jane",
-      lastName: "Smith",
-      carRegistration: "XYZ789",
-      tyres: 15,
-      createdAt: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString(),
-      updatedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-      notificationsEnabled: false,
-    },
-    {
-      id: "mock-user-3",
-      email: "mike@example.com",
-      name: "Mike Johnson",
-      firstName: "Mike",
-      lastName: "Johnson",
-      carRegistration: "DEF456",
-      tyres: 3,
-      createdAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
-      updatedAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
-      notificationsEnabled: true,
-    },
-  ];
-
-  const transactions: TyreTransaction[] = [
-    {
-      id: "1",
-      userId: "mock-user-1",
-      amount: 5,
-      type: "earned",
-      description: "Car service visit",
-      createdAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
-    },
-    {
-      id: "2",
-      userId: "mock-user-1",
-      amount: 3,
-      type: "earned",
-      description: "MOT check",
-      createdAt: new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString(),
-    },
-    {
-      id: "3",
-      userId: "mock-user-2",
-      amount: 10,
-      type: "earned",
-      description: "Tyre replacement",
-      createdAt: new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString(),
-    },
-    {
-      id: "4",
-      userId: "mock-user-2",
-      amount: 5,
-      type: "redeemed",
-      description: "Discount applied",
-      createdAt: new Date(Date.now() - 96 * 60 * 60 * 1000).toISOString(),
-    },
-  ];
-
-  const delay = (ms: number = 500) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
-  return { users, transactions, delay };
-}
 
 function createAuthModule(backend: BackendClient) {
   return {
@@ -370,7 +367,7 @@ function createUsersModule(backend: BackendClient) {
         throw new Error(`Failed to load customers: ${error.message}`);
       }
 
-      const users = (data ?? []).map(toUser);
+      const users = (data ?? []).map(mapCustomerRowToUser);
       const total = count ?? users.length;
 
       return {
@@ -402,135 +399,9 @@ function createUsersModule(backend: BackendClient) {
         return { success: false, error: "User not found", data: null };
       }
 
-      return { success: true, data: toUser(data) };
+      return { success: true, data: mapCustomerRowToUser(data) };
     },
   };
 }
-
-function createRewardsModule(store: MockStore) {
-  return {
-    async updateUserPoints(
-      userId: string,
-      amount: number,
-      description: string,
-    ): Promise<ApiResponse<User>> {
-      await store.delay();
-
-      const userIndex = store.users.findIndex((user) => user.id === userId);
-      if (userIndex === -1) {
-        return { success: false, error: "User not found", data: null as unknown as User };
-      }
-
-      const user = store.users[userIndex];
-      const newBalance = Math.max(0, user.tyres + amount);
-
-      const updatedUser: User = {
-        ...user,
-        tyres: newBalance,
-        updatedAt: new Date().toISOString(),
-      };
-
-      store.users[userIndex] = updatedUser;
-
-      const transaction: TyreTransaction = {
-        id: `transaction-${Date.now()}`,
-        userId,
-        amount: Math.abs(amount),
-        type: amount > 0 ? "earned" : "redeemed",
-        description,
-        createdAt: new Date().toISOString(),
-        metadata: { addedByAdmin: true },
-      };
-
-      store.transactions.unshift(transaction);
-
-      return { success: true, data: updatedUser };
-    },
-  };
-}
-
-function createTransactionsModule(store: MockStore) {
-  return {
-    async getUserTransactions(userId: string): Promise<ApiResponse<TyreTransaction[]>> {
-      await store.delay();
-
-      const transactions = store.transactions
-        .filter((transaction) => transaction.userId === userId)
-        .sort(
-          (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-        );
-
-      return { success: true, data: transactions };
-    },
-
-    async getAllTransactions(
-      page: number = 1,
-      pageSize: number = 20,
-    ): Promise<PaginatedResponse<TyreTransaction & { userName: string }>> {
-      await store.delay();
-
-      const transactionsWithUsers = store.transactions
-        .map((transaction) => {
-          const user = store.users.find((u) => u.id === transaction.userId);
-          return {
-            ...transaction,
-            userName: user?.name ?? "Unknown User",
-          };
-        })
-        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-
-      const startIndex = (page - 1) * pageSize;
-      const paginated = transactionsWithUsers.slice(startIndex, startIndex + pageSize);
-
-      return {
-        data: paginated,
-        total: transactionsWithUsers.length,
-        page,
-        pageSize,
-        totalPages: Math.ceil(transactionsWithUsers.length / pageSize),
-      };
-    },
-  };
-}
-
-function createAnalyticsModule(store: MockStore) {
-  return {
-    async getUserStats(): Promise<ApiResponse<UserStats>> {
-      await store.delay();
-
-      const totalUsers = store.users.length;
-      const activeUsers = store.users.filter(
-        (user) => new Date(user.updatedAt).getTime() > Date.now() - 30 * 24 * 60 * 60 * 1000,
-      ).length;
-
-      const totalTyresEarned = store.transactions
-        .filter((transaction) => transaction.type === "earned")
-        .reduce((sum, transaction) => sum + transaction.amount, 0);
-
-      const totalTyresRedeemed = store.transactions
-        .filter((transaction) => transaction.type === "redeemed")
-        .reduce((sum, transaction) => sum + transaction.amount, 0);
-
-      const averageTyresPerUser =
-        totalUsers > 0
-          ? store.users.reduce((sum, user) => sum + user.tyres, 0) / totalUsers
-          : 0;
-
-      const stats: UserStats = {
-        totalUsers,
-        activeUsers,
-        totalTyresEarned,
-        totalTyresRedeemed,
-        averageTyresPerUser: Math.round(averageTyresPerUser * 100) / 100,
-      };
-
-      return { success: true, data: stats };
-    },
-  };
-}
-
 export type AuthModule = ReturnType<typeof createAuthModule>;
 export type UsersModule = ReturnType<typeof createUsersModule>;
-export type RewardsModule = ReturnType<typeof createRewardsModule>;
-export type TransactionsModule = ReturnType<typeof createTransactionsModule>;
-export type AnalyticsModule = ReturnType<typeof createAnalyticsModule>;

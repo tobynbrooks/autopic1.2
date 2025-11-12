@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -7,7 +7,10 @@ import {
   ScrollView,
   TouchableOpacity,
   Alert,
+  RefreshControl,
 } from 'react-native';
+
+import { useFocusEffect } from '@react-navigation/native';
 
 import TyreProgressBar from '../components/TyreProgressBar';
 import ContactUs from '../components/ContactUs';
@@ -17,12 +20,28 @@ import { useAuth } from '../contexts/AuthContext';
 
 
 const HomeScreen: React.FC = () => {
-  const { user, loading } = useAuth();
+  const { user, loading, refreshProfile } = useAuth();
   const [currentTyres, setCurrentTyres] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     setCurrentTyres(user?.tyres ?? 0);
   }, [user?.tyres]);
+
+  useFocusEffect(
+    useCallback(() => {
+      refreshProfile().catch(() => undefined);
+    }, [refreshProfile]),
+  );
+
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await refreshProfile();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [refreshProfile]);
 
   const welcomeName = useMemo(() => {
     if (!user) {
@@ -91,6 +110,9 @@ const HomeScreen: React.FC = () => {
         style={styles.scrollView}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
+        }
       >
         {/* Progress Bar Component */}
         <View style={styles.section}>

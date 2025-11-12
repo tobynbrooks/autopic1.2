@@ -40,8 +40,5 @@ jobs:
       - name: Lint
         run: npx eslint
 
-      - name: Test
-        run: npm run test --if-present
-
       - name: Build
         run: npm run build

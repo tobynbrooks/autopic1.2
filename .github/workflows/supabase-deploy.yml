@@ -1,0 +1,77 @@
+name: Supabase Deploy
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "supabase/**"
+  pull_request:
+    paths:
+      - "supabase/**"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Verify Supabase changes
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Restore Deno cache
+        uses: actions/cache@v4
+        with:
+          path: supabase/.deno
+          key: deno-${{ runner.os }}-2.1.4
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Run Supabase verification workflow
+        run: supabase/scripts/run-workflow.sh
+
+  deploy:
+    name: Push migrations and deploy functions
+    runs-on: ubuntu-latest
+    needs: test
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main')
+
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      EXPO_PUSH_ENDPOINT: ${{ secrets.EXPO_PUSH_ENDPOINT }}
+      EXPO_ACCESS_TOKEN: ${{ secrets.EXPO_ACCESS_TOKEN }}
+      PUSH_EDGE_AUTH_TOKEN: ${{ secrets.PUSH_EDGE_AUTH_TOKEN }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Restore Deno cache
+        uses: actions/cache@v4
+        with:
+          path: supabase/.deno
+          key: deno-${{ runner.os }}-2.1.4
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Execute Supabase deployment workflow
+        run: supabase/scripts/run-workflow.sh --deploy

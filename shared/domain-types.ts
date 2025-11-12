@@ -1,7 +1,10 @@
-export interface TransactionMetadata {
+import type { Json } from "./types";
+
+export type TransactionMetadata = {
   addedByAdmin?: boolean;
-  [key: string]: unknown;
-}
+} & {
+  [key: string]: Json | undefined;
+};
 
 export interface TyreTransaction {
   id: string;

@@ -69,12 +69,88 @@ export type Database = {
         }
         Relationships: []
       }
+      customer_device_tokens: {
+        Row: {
+          id: string
+          customer_id: string
+          expo_push_token: string
+          platform: string | null
+          app_version: string | null
+          last_seen_at: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          customer_id: string
+          expo_push_token: string
+          platform?: string | null
+          app_version?: string | null
+          last_seen_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          customer_id?: string
+          expo_push_token?: string
+          platform?: string | null
+          app_version?: string | null
+          last_seen_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      tyre_transactions: {
+        Row: {
+          id: string
+          customer_id: string
+          delta: number
+          reason: string
+          added_by_admin_id: string | null
+          metadata: Json | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          customer_id: string
+          delta: number
+          reason: string
+          added_by_admin_id?: string | null
+          metadata?: Json | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          customer_id?: string
+          delta?: number
+          reason?: string
+          added_by_admin_id?: string | null
+          metadata?: Json | null
+          created_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      adjust_customer_tyres: {
+        Args: {
+          p_customer_id: string
+          p_delta: number
+          p_reason: string
+          p_admin_id?: string | null
+          p_metadata?: Json | null
+        }
+        Returns: {
+          customer_id: string
+          tyres_balance: number
+          updated_at: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

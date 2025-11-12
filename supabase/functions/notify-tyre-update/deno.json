@@ -1,0 +1,9 @@
+{
+  "imports": {
+    "@std/assert": "jsr:@std/assert@1",
+    "@std/testing/mock": "jsr:@std/testing@1/mock"
+  },
+  "tasks": {
+    "test": "../../.deno/bin/deno test --unstable-bare-node-builtins --allow-import=esm.sh:443,legacy.esm.sh:443,jsr.io:443,deno.land:443"
+  }
+}

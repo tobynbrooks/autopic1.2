@@ -1,4 +1,7 @@
 import { cookies } from 'next/headers';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+
+import type { Database } from '../../../shared/types';
 import { getBackendClient } from './api';
 
 export async function createServerSupabase() {
@@ -21,4 +24,28 @@ export async function createServerSupabase() {
       }
     },
   });
+}
+
+let serviceClient: SupabaseClient<Database> | null = null;
+
+export function getServiceSupabase(): SupabaseClient<Database> {
+  if (serviceClient) {
+    return serviceClient;
+  }
+
+  const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (!url || !serviceRoleKey) {
+    throw new Error('Supabase service configuration is missing. Ensure SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are set.');
+  }
+
+  serviceClient = createClient<Database>(url, serviceRoleKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+    },
+  });
+
+  return serviceClient;
 }

@@ -2,7 +2,6 @@
 // ESLint rule @typescript-eslint/no-require-imports disallows CommonJS require() in TypeScript projects.
 // next.config.js
 //  is still written in CommonJS (required by Next.js config), so the rule was flagging require("@sentry/nextjs").
-//
 // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-var-requires, import/no-commonjs
 const { withSentryConfig } = require("@sentry/nextjs");
 

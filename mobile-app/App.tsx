@@ -15,6 +15,7 @@ import {
 
 const sentryDsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
 
+
 if (!sentryDsn) {
   throw new Error(
     'SENTRY_DSN environment variable is not set. The app cannot start without a valid Sentry DSN.',

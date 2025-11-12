@@ -32,6 +32,19 @@ The `start-local.sh` and `stop-local.sh` scripts can be used to start/stop all n
 - mobile-app (Expo Go) 
 - Supabase (Docker)
 
+### Supabase workflow
+- `cd supabase && supabase db reset --local`
+  - Recreates the local database, reapplies migrations, and seeds fixtures.
+- `supabase db test`
+  - Runs the pgTAP suite (see `supabase/tests/20251107_push_support.sql`) and must pass before committing RLS changes.
+- Keep environment-specific values in `supabase/.env.local`; never hardcode credentials.
+- After adjusting SQL functions or policies, rerun both commands above to ensure the migrations apply cleanly and tests remain green.
+
+### TODO backlog
+- **[Admin API error handling]** Replace the generic error in `admin-panel/src/lib/api.ts:147` with domain-specific handling and add response validation.
+- **[Admin pagination]** Implement proper pagination for user and transaction tables in `admin-panel/src/app/DashboardClient.tsx` (lines 45 and 91).
+- **[Documentation follow-up]** Draft comprehensive Supabase tyre sync deployment docs (see task in progress).
+
 ### Error handling
 
 #### iOPhone device not found

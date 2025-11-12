@@ -1,5 +1,6 @@
 # Tyre Rewards Admin Panel
 
+
 A Next.js 14 admin dashboard for managing the Tyre Rewards loyalty program. This panel allows administrators to view user statistics, manage user accounts, and adjust reward points.
 
 ## Features

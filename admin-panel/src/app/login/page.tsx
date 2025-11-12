@@ -1,15 +1,15 @@
-'use client';
-import { useMemo, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { getBackendClient } from '@/lib/api';
-import { useGlobalError } from '@/app/useGlobalError';
+"use client";
+import { Suspense, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { getBackendClient } from "@/lib/api";
+import { useGlobalError } from "@/app/useGlobalError";
 
-export default function LoginPage() {
+function LoginPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const unauthorized = useMemo(() => searchParams.get('unauthorized') === '1', [searchParams]);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const unauthorized = useMemo(() => searchParams.get("unauthorized") === "1", [searchParams]);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const raiseGlobalError = useGlobalError();
@@ -28,10 +28,10 @@ export default function LoginPage() {
         return;
       }
 
-      router.push('/');
+      router.push("/");
       router.refresh();
     } catch (err) {
-      setFormError('An unexpected error occurred. Please try again.');
+      setFormError("An unexpected error occurred. Please try again.");
       raiseGlobalError(err);
     } finally {
       setLoading(false);
@@ -50,7 +50,7 @@ export default function LoginPage() {
           {(formError || unauthorized) && (
             <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-md">
               <p className="text-sm">
-                {formError ?? 'Your account does not have permission to access the admin panel.'}
+                {formError ?? "Your account does not have permission to access the admin panel."}
               </p>
             </div>
           )}
@@ -94,10 +94,18 @@ export default function LoginPage() {
             className="w-full bg-primary-600 text-white px-4 py-2 rounded-md hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             disabled={loading}
           >
-            {loading ? 'Signing in...' : 'Log in'}
+            {loading ? "Signing in..." : "Log in"}
           </button>
         </form>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginPageContent />
+    </Suspense>
   );
 }
