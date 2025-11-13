@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Animated } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { colors, typography, spacing, borderRadius, shadows } from '../styles/theme';
+import { colors, typography, spacing, borderRadius } from '../styles/theme';
 import { calculateProgress, TYRE_TIERS } from '../utils/tyreCalculator';
 
 interface TyreProgressBarProps {
@@ -13,9 +13,8 @@ const MILESTONES = TYRE_TIERS.filter(tier => tier.tyres > 0).map(tier => tier.ty
 const MAX_TYRES = Math.max(...TYRE_TIERS.map(tier => tier.tyres)); // Auto-calculate max
 
 const TyreProgressBar: React.FC<TyreProgressBarProps> = ({ currentTyres }) => {
-  const progress = calculateProgress(currentTyres);
-  const progressPercentage = Math.min(100, (currentTyres / MAX_TYRES) * 100);
-  
+  const { currentTier, nextTier, tyresNeeded } = calculateProgress(currentTyres);
+
   // Animation setup
   const animatedValue = useRef(new Animated.Value(0)).current;
   const [displayValue, setDisplayValue] = useState(0);
@@ -50,7 +49,7 @@ const TyreProgressBar: React.FC<TyreProgressBarProps> = ({ currentTyres }) => {
     return () => {
       animatedValue.removeListener(listener);
     };
-  }, [currentTyres, animatedValue]);
+  }, [currentTyres, animatedValue, scaleAnim]);
 
   const progressWidth = animatedValue.interpolate({
     inputRange: [0, MAX_TYRES],
@@ -64,7 +63,7 @@ const TyreProgressBar: React.FC<TyreProgressBarProps> = ({ currentTyres }) => {
         {/* Clean Header */}
         <View style={styles.header}>
           <View style={styles.tierBadge}>
-            <Text style={styles.tierLabel}>{progress.currentTier.label}</Text>
+            <Text style={styles.tierLabel}>{currentTier.label}</Text>
           </View>
           <Text style={styles.progressValue}>{displayValue} / {MAX_TYRES}</Text>
         </View>
@@ -133,8 +132,8 @@ const TyreProgressBar: React.FC<TyreProgressBarProps> = ({ currentTyres }) => {
       {/* Simple status text (replaces complex footer) */}
       <View style={styles.statusContainer}>
         <Text style={styles.statusText}>
-          {progress.nextTier 
-            ? `${progress.tyresNeeded} more tyres for ${progress.nextTier.label}` 
+          {nextTier
+            ? `${tyresNeeded} more tyres for ${nextTier.label}`
             : '🏆 Maximum tier reached!'}
         </Text>
       </View>

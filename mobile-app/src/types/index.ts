@@ -1,5 +1,3 @@
-import type { User, TyreTransaction } from '../../../shared/domain-types';
-
 export type {
   User,
   TyreTransaction,

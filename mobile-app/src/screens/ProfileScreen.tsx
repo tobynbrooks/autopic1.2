@@ -13,7 +13,6 @@ import Button from '../components/Button';
 import Input from '../components/Input';
 import { colors, typography, spacing, borderRadius, shadows } from '../styles/theme';
 import {
-  calculateTyreValue,
   formatTyres,
   formatCurrency,
   calculateTyresFromSpending
@@ -28,8 +27,6 @@ const ProfileScreen: React.FC = () => {
     tyres: 8,
     memberSince: 'January 2024',
   });
-
-  const calculation = calculateTyreValue(userInfo.tyres);
 
   const handleCalculateEarning = () => {
     const amount = parseFloat(spendingAmount);

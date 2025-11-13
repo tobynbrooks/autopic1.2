@@ -14,34 +14,30 @@ import {
 } from './src/devpanel';
 
 const sentryDsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
+const sentryEnvironment = process.env.EXPO_PUBLIC_SENTRY_ENVIRONMENT ?? 'production';
 
+if (sentryDsn) {
+  try {
+    Sentry.init({
+      dsn: sentryDsn,
+      debug: __DEV__,
+      environment: sentryEnvironment,
 
-if (!sentryDsn) {
-  throw new Error(
-    'SENTRY_DSN environment variable is not set. The app cannot start without a valid Sentry DSN.',
-  );
+      // Adds more context data to events (IP address, cookies, user, etc.)
+      // For more information, visit: https://docs.sentry.io/platforms/react-native/data-management/data-collected/
+      sendDefaultPii: true,
+
+      // uncomment the line below to enable Spotlight (https://spotlightjs.com)
+      // spotlight: __DEV__,
+    });
+  } catch (error) {
+    if (__DEV__) {
+      console.error('Failed to initialize Sentry', error);
+    }
+  }
+} else if (__DEV__) {
+  console.warn('Sentry is disabled because EXPO_PUBLIC_SENTRY_DSN is not set.');
 }
-
-Sentry.init({
-  dsn: sentryDsn,
-  enableLogs: true,
-
-  // Adds more context data to events (IP address, cookies, user, etc.)
-  // For more information, visit: https://docs.sentry.io/platforms/react-native/data-management/data-collected/
-  sendDefaultPii: true,
-
-  // Configure Session Replay
-  replaysSessionSampleRate: 0.1,
-  replaysOnErrorSampleRate: 1,
-  integrations: [
-    Sentry.consoleLoggingIntegration({ levels: ['log', 'warn', 'error'] }),
-    Sentry.mobileReplayIntegration(),
-    Sentry.feedbackIntegration(),
-  ],
-
-  // uncomment the line below to enable Spotlight (https://spotlightjs.com)
-  // spotlight: __DEV__,
-});
 
 export const sendSentryTestLog = sendSentryTestLogFromUtil;
 

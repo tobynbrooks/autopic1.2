@@ -3,13 +3,16 @@ name: Admin Panel CI
 on:
   push:
     branches:
-      - main
+      - 'feat/**'
+      - 'develop'
+      - 'main'
     paths:
       - 'admin-panel/**'
       - '.github/workflows/admin-panel-ci.yml'
   pull_request:
     branches:
-      - main
+      - 'feat/**'
+      - 'develop'
     paths:
       - 'admin-panel/**'
       - '.github/workflows/admin-panel-ci.yml'

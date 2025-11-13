@@ -8,6 +8,7 @@ import React, {
   type ReactNode,
 } from 'react';
 import * as Sentry from '@sentry/react-native';
+import { sentryLogger } from '../utils/sentryLogger';
 
 import type { User } from '../types';
 import {
@@ -104,7 +105,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         setUser(null);
       }
     } catch (error) {
-      Sentry.logger.error('Failed to restore authenticated session profile', {
+      sentryLogger.error('Failed to restore authenticated session profile', {
         error: error instanceof Error ? error.message : 'unknown-error',
       });
       throw error;
@@ -115,7 +116,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   useEffect(() => {
     loadSession().catch((error) => {
-      Sentry.logger.error('Initial session load failed', {
+      sentryLogger.error('Initial session load failed', {
         error: error instanceof Error ? error.message : 'unknown-error',
       });
     });
@@ -130,7 +131,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             try {
               await fetchProfile(nextSession.user.id);
             } catch (error) {
-              Sentry.logger.error('Auth state change profile fetch failed', {
+              sentryLogger.error('Auth state change profile fetch failed', {
                 error: error instanceof Error ? error.message : 'unknown-error',
               });
             }
@@ -145,12 +146,15 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       }
     });
 
+    return () => {
+      unsubscribe();
+    };
   }, [auth, fetchProfile, loadSession]);
 
   const signIn = useCallback(
     async (email: string, password: string) => {
       setLoading(true);
-      Sentry.logger.info('Attempting sign-in', { email });
+      sentryLogger.info('Attempting sign-in', { email });
 
       try {
         const { data, error } = await auth.signInWithCredentials(email, password);
@@ -165,7 +169,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
               },
             },
           });
-          Sentry.logger.error('Sign-in failed', {
+          sentryLogger.error('Sign-in failed', {
             email,
             error: error.message,
           });
@@ -180,7 +184,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           await loadSession();
         }
 
-        Sentry.logger.info('User signed in', {
+        sentryLogger.info('User signed in', {
           action: 'signIn',
           userId: nextSession?.user?.id ?? 'unknown',
         });
@@ -194,7 +198,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const signUp = useCallback(
     async (payload: SignUpPayload) => {
       setLoading(true);
-      Sentry.logger.info('Attempting sign-up', { email: payload.email });
+      sentryLogger.info('Attempting sign-up', { email: payload.email });
 
       try {
         const { data, error } = await auth.signUpWithProfile(payload);
@@ -209,7 +213,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
               },
             },
           });
-          Sentry.logger.error('Sign-up failed', {
+          sentryLogger.error('Sign-up failed', {
             email: payload.email,
             error: error.message,
           });
@@ -221,14 +225,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
         if (nextSession?.user?.id) {
           await fetchProfile(nextSession.user.id);
-          Sentry.logger.info('User signed up', {
+          sentryLogger.info('User signed up', {
             action: 'signUp',
             userId: nextSession.user.id,
           });
         } else {
           // Session may be null when email confirmation is required
           setUser(null);
-          Sentry.logger.info('User sign-up pending verification', {
+          sentryLogger.info('User sign-up pending verification', {
             action: 'signUp',
             status: 'pending-verification',
             email: payload.email,
@@ -243,11 +247,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const signOut = useCallback(async () => {
     setLoading(true);
-    Sentry.logger.info('Attempting sign-out', { userId: session?.user?.id ?? 'unknown' });
+    sentryLogger.info('Attempting sign-out', { userId: session?.user?.id ?? 'unknown' });
 
     try {
       await auth.signOut();
-      Sentry.logger.info('User signed out', {
+      sentryLogger.info('User signed out', {
         action: 'signOut',
         userId: session?.user?.id ?? 'unknown',
       });

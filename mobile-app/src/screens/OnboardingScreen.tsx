@@ -124,9 +124,9 @@ const OnboardingScreen: React.FC = () => {
       case 1:
         return (
           <View style={styles.stepContainer}>
-            <Text style={styles.stepTitle}>Let's get to know you</Text>
+            <Text style={styles.stepTitle}>Let&apos;s get to know you</Text>
             <Text style={styles.stepDescription}>
-              We'll use this information to personalize your experience
+              We&apos;ll use this information to personalize your experience
             </Text>
             <Input
               label="First Name"
@@ -147,9 +147,9 @@ const OnboardingScreen: React.FC = () => {
       case 2:
         return (
           <View style={styles.stepContainer}>
-            <Text style={styles.stepTitle}>What's your email?</Text>
+            <Text style={styles.stepTitle}>What&apos;s your email?</Text>
             <Text style={styles.stepDescription}>
-              We'll send you updates about your tyres and rewards
+              We&apos;ll send you updates about your tyres and rewards
             </Text>
             <Input
               label="Email Address"
@@ -173,7 +173,7 @@ const OnboardingScreen: React.FC = () => {
       case 3:
         return (
           <View style={styles.stepContainer}>
-            <Text style={styles.stepTitle}>What's your car registration?</Text>
+            <Text style={styles.stepTitle}>What&apos;s your car registration?</Text>
             <Text style={styles.stepDescription}>
               This helps us track your service history and tyres
             </Text>
@@ -193,7 +193,7 @@ const OnboardingScreen: React.FC = () => {
           <View style={styles.stepContainer}>
             <Text style={styles.stepTitle}>Our goal is to keep you driving safely, and for less money.</Text>
             <Text style={styles.stepDescription}>
-              We wont bombard you.
+              We won&apos;t bombard you.
             </Text>
             <View style={styles.notificationCard}>
               <Text style={styles.notificationTitle}>🔔 Enable Notifications</Text>

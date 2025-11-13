@@ -1,4 +1,5 @@
 import * as Sentry from '@sentry/react-native';
+import { sentryLogger } from './sentryLogger';
 
 const DEV_TAGS = { log_source: 'dev_panel' } as const;
 
@@ -6,11 +7,11 @@ export const sendSentryTestLog = (
   message = 'User triggered test log',
   attributes: Record<string, unknown> = { log_source: 'sentry_test' },
 ) => {
-  Sentry.logger.info(message, attributes);
+  sentryLogger.info(message, attributes);
 };
 
 export const sendDevLog = () => {
-  Sentry.logger.info('Dev panel log test', {
+  sentryLogger.info('Dev panel log test', {
     ...DEV_TAGS,
     message: 'Dev panel log triggered',
     timestamp: new Date().toISOString(),

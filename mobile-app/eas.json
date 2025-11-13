@@ -16,7 +16,14 @@
     "production": {
       "channel": "production",
       "autoIncrement": true,
-      "distribution": "store"
+      "distribution": "store",
+      "env": {
+        "EXPO_PUBLIC_SENTRY_DSN": "https://871fc50f4b537c9935e03e4d2ac904ad@o4510274412281856.ingest.de.sentry.io/4510274421588048",
+        "EXPO_PUBLIC_SUPABASE_FUNCTIONS_URL": "https://vokhmrzxheptqjoouejx.supabase.co/functions/v1",
+        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_W3f5Q9GNN9hnp4-4oHm1sg_59WUi4HF",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://vokhmrzxheptqjoouejx.supabase.co",
+        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
+      }
     }
   },
   "submit": {

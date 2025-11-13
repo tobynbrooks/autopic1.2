@@ -45,3 +45,76 @@
 5. Expo/mobile configuration
 
     Define `EXPO_PUBLIC_SUPABASE_FUNCTIONS_URL` in `mobile-app/.env.local` (e.g. `http://127.0.0.1:54321/functions/v1`) so the app calls the edge function during onboarding.
+
+6. Deploy functions (remote Supabase project)
+
+    supabase login
+    supabase link --project-ref <remote-project-ref>
+    supabase functions deploy signup-customer notify-tyre-update --project-ref <remote-project-ref>
+
+    supabase functions deploy signup-customer \
+      --env-file functions/signup-customer/.env \
+      --project-ref <remote-project-ref>
+
+
+=== Set 'customer' role
+
+    update auth.users
+    set raw_app_meta_data = jsonb_set(
+    coalesce(raw_app_meta_data, '{}'::jsonb),
+    '{role}',
+    '"customer"',
+    true
+    )
+    where email = '<email>';
+
+=== Customer onboarding data flow
+
+. Mobile app posts to `signup-customer` edge function (`supabase/functions/signup-customer/index.ts`).
+. Edge function creates the auth user with `app_metadata.role = "customer"` and `upsert`s into `public.customers` to seed the profile (tyre balance, registration, notification flag).
+. Client signs the user in and fetches their profile via `supabase/services/supabase.ts#getProfile`, which reads `public.customers` and exposes `user.tyres` to the UI.
+
+IMPORTANT: Creating auth users directly in the dashboard or via admin API does **not** populate `public.customers`. Use the edge function or run the SQL below.
+
+==== Manual customer record insertion
+
+    insert into public.customers (id, email, firstname, lastname, car_registration, notifications_enabled)
+    values ('<auth_user_id>', 'user@example.com', 'First', 'Last', 'AB12 CDE', true)
+    on conflict (id) do update
+    set email = excluded.email,
+        firstname = excluded.firstname,
+        lastname = excluded.lastname,
+        car_registration = excluded.car_registration,
+        notifications_enabled = excluded.notifications_enabled;
+
+=== Employee provisioning checklist
+
+. Run `supabase/scripts/create-customer.sh` with `ADMIN_EMAIL` / `ADMIN_PASSWORD` overrides to seed an employee locally.
+. Production: call the Supabase Admin API (requires service-role key):
+
+    curl -X POST "https://<project-ref>.supabase.co/auth/v1/admin/users" \
+      -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+      -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{"email": "employee@example.com", "password": "Secret123!", "app_metadata": {"role": "employee"}, "user_metadata": {"first_name": "Emp", "last_name": "Loyee"}}'
+
+. Validate the role in Dashboard → Authentication → Users → App Metadata, or via the SQL snippets above.
+
+=== Switching Supabase projects
+
+. Update environment files:
+  * `mobile-app/.env.local` (dev) with new `EXPO_PUBLIC_SUPABASE_*` values.
+  * `mobile-app/eas.json` production profile so TestFlight points at the new project.
+  * `supabase/.env.supabase.local` with new `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` for scripts.
+. Rotate secrets in CI (GitHub Actions, EAS secrets).
+. Relink CLI:
+
+    cd supabase
+    supabase link --project-ref <new-project-ref>
+
+. Apply database & function updates to the new project:
+
+    supabase db push --project-ref <new-project-ref>
+    supabase functions deploy --project-ref <new-project-ref>
+
+. Rebuild mobile app (`mobile-app/scripts/deploy.sh`) so the bundle includes updated endpoints and keys.

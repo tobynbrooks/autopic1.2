@@ -103,7 +103,7 @@ const HomeScreen: React.FC = () => {
       {/* Fixed Header */}
       <View style={styles.header}>
         <Text style={styles.welcomeText}>{getWelcomeMessage()}</Text>
-        <Text style={styles.subHeadingText}>You've been collecting like a pro</Text>
+        <Text style={styles.subHeadingText}>You&apos;ve been collecting like a pro</Text>
       </View>
 
       <ScrollView
