@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "workspaces": [
+    "admin-panel",
+    "mobile-app",
+    "shared"
+  ]
+}
