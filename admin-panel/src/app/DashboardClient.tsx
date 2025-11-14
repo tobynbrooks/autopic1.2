@@ -15,10 +15,6 @@ interface DashboardStats {
   averageTyresPerUser: number;
 }
 
-interface RecentTransaction extends TyreTransaction {
-  userName: string;
-}
-
 interface DashboardClientProps {
   userEmail: string;
 }
@@ -28,7 +24,9 @@ export default function DashboardClient({ userEmail }: DashboardClientProps) {
   const backend = useMemo(() => getBackendClient(), []);
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [users, setUsers] = useState<User[]>([]);
-  const [recentTransactions, setRecentTransactions] = useState<RecentTransaction[]>([]);
+  const [recentTransactions, setRecentTransactions] = useState<
+    (TyreTransaction & { userName: string })[]
+  >([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
@@ -304,7 +302,10 @@ export default function DashboardClient({ userEmail }: DashboardClientProps) {
         <div className="p-6">
           <div className="space-y-3">
             {recentTransactions.map((transaction) => (
-              <div key={transaction.id} className="flex items-center justify-between p-3 border border-gray-200 rounded-lg">
+              <div
+                key={transaction.id}
+                className="flex items-center justify-between p-3 border border-gray-200 rounded-lg"
+              >
                 <div>
                   <p className="font-medium text-gray-900">{transaction.userName}</p>
                   <p className="text-sm text-gray-600">{transaction.description}</p>
