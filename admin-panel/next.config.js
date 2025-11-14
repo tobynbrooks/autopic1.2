@@ -18,7 +18,7 @@ module.exports = withSentryConfig(
         // https://www.npmjs.com/package/@sentry/webpack-plugin#options
 
         org: "autopic",
-        project: "reward-autopic",
+        project: "mobile-app",
 
         // Only print logs for uploading source maps in CI
         silent: !process.env.CI,
