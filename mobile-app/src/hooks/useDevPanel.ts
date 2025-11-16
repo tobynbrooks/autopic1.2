@@ -34,7 +34,8 @@ export const DevPanelProvider: React.FC<DevPanelProviderProps> = ({ children }) 
   const [visible, setVisible] = useState(false);
 
   const registerAction = useCallback((action: DevPanelAction) => {
-    if (!__DEV__) {
+    if (false) { // } || !__DEV__) {
+    // FIXME:
       return () => undefined;
     }
 
