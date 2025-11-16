@@ -12,6 +12,7 @@ import Input from '../components/Input';
 import Banner from '../components/Banner';
 import { colors, typography, spacing, borderRadius, shadows } from '../styles/theme';
 import { useAuth } from '../contexts/AuthContext';
+import { logger } from '../observability';
 
 interface OnboardingData {
   firstName: string;
@@ -111,8 +112,22 @@ const OnboardingScreen: React.FC = () => {
         [{ text: 'Continue' }],
       );
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'Something went wrong creating your account.';
+      const capturedError =
+        error instanceof Error ? error : new Error('Something went wrong creating your account.');
+
+      logger.error('Sign-up failed', {
+        category: 'auth',
+        action: 'signUpUI',
+        error: capturedError,
+        context: {
+          email: data.email.trim().toLowerCase(),
+        },
+        tags: {
+          feature: 'auth',
+        },
+      });
+
+      const message = capturedError.message;
       Alert.alert('Sign-up failed', message);
     } finally {
       setIsSubmitting(false);

@@ -1,5 +1,6 @@
 import * as Sentry from '@sentry/react-native';
-import { sentryLogger } from './sentryLogger';
+
+import { logger } from '../observability';
 
 const DEV_TAGS = { log_source: 'dev_panel' } as const;
 
@@ -7,31 +8,34 @@ export const sendSentryTestLog = (
   message = 'User triggered test log',
   attributes: Record<string, unknown> = { log_source: 'sentry_test' },
 ) => {
-  sentryLogger.info(message, attributes);
+  logger.info(message, {
+    category: 'dev-panel',
+    context: attributes,
+    tags: DEV_TAGS,
+    sendEvent: true,
+  });
 };
 
 export const sendDevLog = () => {
-  sentryLogger.info('Dev panel log test', {
-    ...DEV_TAGS,
-    message: 'Dev panel log triggered',
-    timestamp: new Date().toISOString(),
+  logger.info('Dev panel log test', {
+    category: 'dev-panel',
+    context: {
+      message: 'Dev panel log triggered',
+      timestamp: new Date().toISOString(),
+    },
+    tags: DEV_TAGS,
+    sendEvent: true,
   });
 };
 
 export const addDevBreadcrumb = () => {
-  Sentry.addBreadcrumb({
+  logger.info('Dev panel breadcrumb recorded', {
     category: 'dev-panel',
-    message: 'Dev panel breadcrumb recorded',
-    data: {
-      ...DEV_TAGS,
+    context: {
       timestamp: new Date().toISOString(),
     },
-    level: 'info',
-  });
-
-  Sentry.captureMessage('Dev panel breadcrumb event', {
-    level: 'info',
     tags: DEV_TAGS,
+    sendEvent: true,
   });
 };
 
@@ -54,13 +58,12 @@ export const captureDevError = () => {
   const error = new Error('Dev panel test error');
   error.name = 'DevPanelTestError';
 
-  Sentry.captureException(error, {
-    level: 'error',
-    tags: DEV_TAGS,
-    contexts: {
-      devPanel: {
-        triggeredAt: new Date().toISOString(),
-      },
+  logger.error('Dev panel test error captured', {
+    category: 'dev-panel',
+    error,
+    context: {
+      triggeredAt: new Date().toISOString(),
     },
+    tags: DEV_TAGS,
   });
 };

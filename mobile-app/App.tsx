@@ -5,20 +5,24 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import AppNavigator from './src/navigation/AppNavigator';
 import { AuthProvider } from './src/contexts/AuthContext';
-import * as Sentry from '@sentry/react-native';
 import {
   DevPanelProvider,
   DevPanel,
   DevPanelRegistry,
   sendSentryTestLog as sendSentryTestLogFromUtil,
 } from './src/devpanel';
+import {
+  initializeObservability,
+  logger,
+} from './src/observability';
+import { init as initSentry, wrap as wrapWithSentry } from './src/observability/sentryFacade';
 
 const sentryDsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
 const sentryEnvironment = process.env.EXPO_PUBLIC_SENTRY_ENVIRONMENT ?? 'production';
 
 if (sentryDsn) {
   try {
-    Sentry.init({
+    initSentry({
       dsn: sentryDsn,
       debug: __DEV__,
       environment: sentryEnvironment,
@@ -31,17 +35,27 @@ if (sentryDsn) {
       // spotlight: __DEV__,
     });
   } catch (error) {
-    if (__DEV__) {
-      console.error('Failed to initialize Sentry', error);
-    }
+    logger.error('Failed to initialize Sentry', {
+      category: 'observability',
+      error,
+    });
   }
 } else if (__DEV__) {
-  console.warn('Sentry is disabled because EXPO_PUBLIC_SENTRY_DSN is not set.');
+  logger.warn('Sentry is disabled because EXPO_PUBLIC_SENTRY_DSN is not set.', {
+    category: 'observability',
+  });
 }
+
+void initializeObservability().catch(error => {
+  logger.error('Observability initialization failed', {
+    category: 'observability',
+    error,
+  });
+});
 
 export const sendSentryTestLog = sendSentryTestLogFromUtil;
 
-export default Sentry.wrap(function App() {
+export default wrapWithSentry(function App() {
   return (
     <DevPanelProvider>
       <AuthProvider>

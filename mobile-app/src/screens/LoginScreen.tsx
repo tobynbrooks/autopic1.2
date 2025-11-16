@@ -14,6 +14,7 @@ import Button from '../components/Button';
 import Input from '../components/Input';
 import { colors, typography, spacing, borderRadius, shadows } from '../styles/theme';
 import { useAuth } from '../contexts/AuthContext';
+import { logger } from '../observability';
 import type { RootStackParamList } from '../types';
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -49,8 +50,22 @@ const LoginScreen: React.FC = () => {
     try {
       await signIn(trimmedEmail, trimmedPassword);
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'Unable to sign in. Please try again later.';
+      const capturedError =
+        error instanceof Error ? error : new Error('Unable to sign in. Please try again later.');
+
+      logger.error('Sign-in failed', {
+        category: 'auth',
+        action: 'signInUI',
+        error: capturedError,
+        context: {
+          email: trimmedEmail,
+        },
+        tags: {
+          feature: 'auth',
+        },
+      });
+
+      const message = capturedError.message;
       Alert.alert('Sign-in failed', message);
     } finally {
       setIsLoading(false);

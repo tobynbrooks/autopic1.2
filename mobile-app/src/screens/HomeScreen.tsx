@@ -17,6 +17,7 @@ import ContactUs from '../components/ContactUs';
 import { colors, typography, spacing, borderRadius, layout } from '../styles/theme';
 import { formatTyres, REDEMPTION_TIERS } from '../utils/tyreCalculator';
 import { useAuth } from '../contexts/AuthContext';
+import { logger } from '../observability';
 
 
 const HomeScreen: React.FC = () => {
@@ -30,7 +31,37 @@ const HomeScreen: React.FC = () => {
 
   useFocusEffect(
     useCallback(() => {
-      refreshProfile().catch(() => undefined);
+      let isActive = true;
+
+      const runRefresh = async () => {
+        try {
+          await refreshProfile();
+        } catch (error) {
+          if (!isActive) {
+            return;
+          }
+          const capturedError =
+            error instanceof Error ? error : new Error('Failed to refresh profile.');
+
+          logger.error('Auto profile refresh failed', {
+            category: 'auth',
+            action: 'refreshProfileAuto',
+            error: capturedError,
+            context: {
+              trigger: 'focus',
+            },
+            tags: {
+              feature: 'auth',
+            },
+          });
+        }
+      };
+
+      runRefresh();
+
+      return () => {
+        isActive = false;
+      };
     }, [refreshProfile]),
   );
 
@@ -38,6 +69,26 @@ const HomeScreen: React.FC = () => {
     setRefreshing(true);
     try {
       await refreshProfile();
+    } catch (error) {
+      const capturedError =
+        error instanceof Error ? error : new Error('Failed to refresh profile.');
+
+      logger.error('Manual profile refresh failed', {
+        category: 'auth',
+        action: 'refreshProfileManual',
+        error: capturedError,
+        context: {
+          trigger: 'pull-to-refresh',
+        },
+        tags: {
+          feature: 'auth',
+        },
+      });
+
+      Alert.alert(
+        'Refresh failed',
+        'We could not update your profile right now. Please try again shortly.',
+      );
     } finally {
       setRefreshing(false);
     }

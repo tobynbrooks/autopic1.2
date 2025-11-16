@@ -7,8 +7,7 @@ import React, {
   useState,
   type ReactNode,
 } from 'react';
-import * as Sentry from '@sentry/react-native';
-import { sentryLogger } from '../utils/sentryLogger';
+import { logger } from '../observability';
 
 import type { User } from '../types';
 import {
@@ -19,6 +18,14 @@ import {
 } from '../services/supabase';
 
 type SignUpPayload = SignUpWithProfileInput;
+
+const normalizeError = (error: unknown, fallbackMessage: string): Error => {
+  if (error instanceof Error) {
+    return error;
+  }
+
+  return new Error(fallbackMessage);
+};
 
 interface AuthContextType {
   user: User | null;
@@ -65,19 +72,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         setUser(profile);
         return profile;
       } catch (error) {
-        const capturedError =
-          error instanceof Error ? error : new Error('Failed to load customer profile.');
-
-        Sentry.captureException(capturedError, {
-          level: 'error',
-          tags: { action: 'fetchProfile' },
-          contexts: {
-            auth: {
-              userId,
-            },
-          },
-        });
-
+        const capturedError = normalizeError(error, 'Failed to load customer profile.');
         setUser(null);
         throw capturedError;
       }
@@ -90,7 +85,17 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     try {
       const { data, error } = await auth.getSession();
       if (error) {
-        console.error('Failed to load session', error);
+        logger.error('Failed to load session', {
+          category: 'auth',
+          action: 'loadSession',
+          error,
+          context: {
+            reason: error instanceof Error ? error.message : 'unknown',
+          },
+          tags: {
+            feature: 'auth',
+          },
+        });
         setSession(null);
         setUser(null);
         return;
@@ -105,19 +110,24 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         setUser(null);
       }
     } catch (error) {
-      sentryLogger.error('Failed to restore authenticated session profile', {
-        error: error instanceof Error ? error.message : 'unknown-error',
-      });
-      throw error;
+      throw normalizeError(error, 'Failed to restore authenticated session profile');
     } finally {
       setLoading(false);
     }
   }, [auth, fetchProfile]);
 
   useEffect(() => {
-    loadSession().catch((error) => {
-      sentryLogger.error('Initial session load failed', {
-        error: error instanceof Error ? error.message : 'unknown-error',
+    loadSession().catch(error => {
+      logger.error('Initial session load failed', {
+        category: 'auth',
+        action: 'initialSessionLoad',
+        error,
+        context: {
+          reason: error instanceof Error ? error.message : 'unknown-error',
+        },
+        tags: {
+          feature: 'auth',
+        },
       });
     });
 
@@ -131,8 +141,16 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             try {
               await fetchProfile(nextSession.user.id);
             } catch (error) {
-              sentryLogger.error('Auth state change profile fetch failed', {
-                error: error instanceof Error ? error.message : 'unknown-error',
+              logger.error('Auth state change profile fetch failed', {
+                category: 'auth',
+                action: 'onAuthStateChangeFetchProfile',
+                error,
+                context: {
+                  reason: error instanceof Error ? error.message : 'unknown-error',
+                },
+                tags: {
+                  feature: 'auth',
+                },
               });
             }
           }
@@ -154,26 +172,21 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const signIn = useCallback(
     async (email: string, password: string) => {
       setLoading(true);
-      sentryLogger.info('Attempting sign-in', { email });
+      logger.info('Attempting sign-in', {
+        category: 'auth',
+        action: 'signIn',
+        context: {
+          email,
+        },
+        tags: {
+          feature: 'auth',
+        },
+      });
 
       try {
         const { data, error } = await auth.signInWithCredentials(email, password);
         if (error) {
-          Sentry.captureException(error, {
-            level: 'error',
-            tags: { action: 'signIn' },
-            contexts: {
-              auth: {
-                status: 'error',
-                email,
-              },
-            },
-          });
-          sentryLogger.error('Sign-in failed', {
-            email,
-            error: error.message,
-          });
-          throw error;
+          throw normalizeError(error, 'Sign-in failed');
         }
 
         const nextSession = data.session ?? session;
@@ -184,9 +197,15 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           await loadSession();
         }
 
-        sentryLogger.info('User signed in', {
-          action: 'signIn',
-          userId: nextSession?.user?.id ?? 'unknown',
+        logger.info('User signed in', {
+          category: 'auth',
+          action: 'signInSuccess',
+          context: {
+            userId: nextSession?.user?.id ?? 'unknown',
+          },
+          tags: {
+            feature: 'auth',
+          },
         });
       } finally {
         setLoading(false);
@@ -198,26 +217,21 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const signUp = useCallback(
     async (payload: SignUpPayload) => {
       setLoading(true);
-      sentryLogger.info('Attempting sign-up', { email: payload.email });
+      logger.info('Attempting sign-up', {
+        category: 'auth',
+        action: 'signUp',
+        context: {
+          email: payload.email,
+        },
+        tags: {
+          feature: 'auth',
+        },
+      });
 
       try {
         const { data, error } = await auth.signUpWithProfile(payload);
         if (error) {
-          Sentry.captureException(error, {
-            level: 'error',
-            tags: { action: 'signUp' },
-            contexts: {
-              auth: {
-                status: 'error',
-                email: payload.email,
-              },
-            },
-          });
-          sentryLogger.error('Sign-up failed', {
-            email: payload.email,
-            error: error.message,
-          });
-          throw error;
+          throw normalizeError(error, 'Sign-up failed');
         }
 
         const nextSession = data.session ?? null;
@@ -225,17 +239,28 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
         if (nextSession?.user?.id) {
           await fetchProfile(nextSession.user.id);
-          sentryLogger.info('User signed up', {
-            action: 'signUp',
-            userId: nextSession.user.id,
+          logger.info('User signed up', {
+            category: 'auth',
+            action: 'signUpSuccess',
+            context: {
+              userId: nextSession.user.id,
+            },
+            tags: {
+              feature: 'auth',
+            },
           });
         } else {
           // Session may be null when email confirmation is required
           setUser(null);
-          sentryLogger.info('User sign-up pending verification', {
-            action: 'signUp',
-            status: 'pending-verification',
-            email: payload.email,
+          logger.info('User sign-up pending verification', {
+            category: 'auth',
+            action: 'signUpPendingVerification',
+            context: {
+              email: payload.email,
+            },
+            tags: {
+              feature: 'auth',
+            },
           });
         }
       } finally {
@@ -247,13 +272,28 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const signOut = useCallback(async () => {
     setLoading(true);
-    sentryLogger.info('Attempting sign-out', { userId: session?.user?.id ?? 'unknown' });
+    logger.info('Attempting sign-out', {
+      category: 'auth',
+      action: 'signOut',
+      context: {
+        userId: session?.user?.id ?? 'unknown',
+      },
+      tags: {
+        feature: 'auth',
+      },
+    });
 
     try {
       await auth.signOut();
-      sentryLogger.info('User signed out', {
-        action: 'signOut',
-        userId: session?.user?.id ?? 'unknown',
+      logger.info('User signed out', {
+        category: 'auth',
+        action: 'signOutSuccess',
+        context: {
+          userId: session?.user?.id ?? 'unknown',
+        },
+        tags: {
+          feature: 'auth',
+        },
       });
     } finally {
       setSession(null);
