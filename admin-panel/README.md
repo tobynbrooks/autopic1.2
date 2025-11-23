@@ -55,19 +55,91 @@ or \
 
 3. Set up environment variables (see above)
 
-4. Start the development server:
+4. **Create admin user** (first time only):
+   
+   Before you can log in, you need to create the admin user. First, ensure Supabase is running locally:
+   ```bash
+   cd ../supabase
+   supabase start
+   ```
+   
+   The output will show your `service_role` key. Copy it, then create a `.env.supabase.local` file in the `supabase` directory:
+   ```env
+   SUPABASE_SERVICE_ROLE_KEY=your_service_role_key_here
+   ```
+   
+   Now run the setup script to create the admin user:
+   ```bash
+   cd scripts
+   ./create-customer.sh
+   ```
+   
+   This will create both a demo customer and an admin user. The script will print the credentials at the end.
+
+5. Start the development server:
    ```bash
    npm run dev
    ```
 
-5. Open [http://localhost:3001](http://localhost:3001) in your browser
+6. Open [http://localhost:3001](http://localhost:3001) in your browser
 
 ## Admin Credentials
 
-The admin user has been created with the following credentials:
+The admin user is **not automatically created**. You need to run the setup script to create it.
 
-- **Email**: `admin@tyrewards.com`
-- **Password**: `AdminTyreRewards2025!`
+### Creating Admin User (First Time Setup)
+
+Run the `create-customer.sh` script from the `supabase/scripts` directory:
+
+```bash
+cd supabase/scripts
+./create-customer.sh
+```
+
+This script will:
+1. Create a demo customer account
+2. Create an admin user in Supabase Auth
+3. Set the admin user's role to "employee" in app metadata
+4. Confirm the email automatically (no email confirmation needed)
+
+### Default Admin Credentials
+
+By default, the script creates an admin user with:
+
+- **Email**: `admin@example.com`
+- **Password**: `AdminPassword123!`
+
+### Custom Admin Credentials
+
+To use custom credentials, set environment variables before running the script:
+
+```bash
+export ADMIN_EMAIL="admin@tyrewards.com"
+export ADMIN_PASSWORD="AdminTyreRewards2025!"
+cd supabase/scripts
+./create-customer.sh
+```
+
+Or create a `.env.supabase.local` file in the `supabase` directory:
+
+```env
+ADMIN_EMAIL=admin@tyrewards.com
+ADMIN_PASSWORD=AdminTyreRewards2025!
+```
+
+### Verifying Admin User in Local Supabase
+
+After running the script, you can verify the admin user exists in your local Supabase backend:
+
+1. **Via Supabase Dashboard**: Open http://127.0.0.1:54321 and navigate to **Authentication → Users**. You should see the admin email listed.
+
+2. **Via SQL**: Connect to the local database and query:
+   ```sql
+   SELECT email, email_confirmed_at, raw_app_meta_data->>'role' as role 
+   FROM auth.users 
+   WHERE email = 'admin@example.com';
+   ```
+   You should see `role = "employee"` and `email_confirmed_at` set.
 
 **Important**: Change these credentials after first login in production!
 

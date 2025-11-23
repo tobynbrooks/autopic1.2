@@ -17,9 +17,10 @@ interface DashboardStats {
 
 interface DashboardClientProps {
   userEmail: string;
+  userName?: string;
 }
 
-export default function DashboardClient({ userEmail }: DashboardClientProps) {
+export default function DashboardClient({ userEmail, userName }: DashboardClientProps) {
   const router = useRouter();
   const backend = useMemo(() => getBackendClient(), []);
   const [stats, setStats] = useState<DashboardStats | null>(null);
@@ -126,7 +127,9 @@ export default function DashboardClient({ userEmail }: DashboardClientProps) {
       <div className="flex justify-between items-center mb-8">
         <div>
           <h1 className="text-3xl font-bold text-gray-900">Admin Dashboard</h1>
-          <p className="text-gray-600 mt-1">Logged in as: {userEmail}</p>
+          <p className="text-gray-600 mt-1">
+            Logged in as: {userName ? `${userName} (${userEmail})` : userEmail}
+          </p>
         </div>
         <button
           onClick={handleLogout}

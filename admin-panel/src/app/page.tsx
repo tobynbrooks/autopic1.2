@@ -18,5 +18,14 @@ export default async function AdminDashboard() {
     redirect('/login?unauthorized=1');
   }
 
-  return <DashboardClient userEmail={user.email || ''} />;
+  // Extract full name from user_metadata
+  const fullName = user.user_metadata?.full_name || 
+    [user.user_metadata?.first_name, user.user_metadata?.last_name]
+      .filter(Boolean)
+      .join(' ')
+      .trim() || 
+    user.email?.split('@')[0] || 
+    '';
+
+  return <DashboardClient userEmail={user.email || ''} userName={fullName} />;
 }
